@@ -1,12 +1,18 @@
 package dev.logging4j.currymod.util;
 
+import com.google.common.collect.Sets;
 import lombok.experimental.UtilityClass;
+import net.minecraft.util.AssetInfo;
 import net.minecraft.util.Identifier;
+
+import java.util.Set;
 
 @UtilityClass
 public class ResourceBank {
+
     public final Identifier NAZI_CLOUDS = of("textures/enviorment/nazi_clouds.png");
-    public final Identifier DESCRIPTION_POINT = of("textures/description_point.png");
+
+    public final Identifier AVERI = of("textures/imhere.png");
     public final Identifier SHARTY = of("textures/sharty.png");
 
 

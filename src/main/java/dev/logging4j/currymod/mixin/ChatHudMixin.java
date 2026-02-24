@@ -12,10 +12,7 @@ import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ChatHud.class)
@@ -47,24 +44,4 @@ public abstract class ChatHudMixin {
             }
         }
     }
-
-    @ModifyArg(
-            method = "render",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/DrawContext;fill(IIIII)V"
-            ),
-            index = 4
-    )
-    private int modifyChatBackgroundColor(int color) {
-        ChatModifier chatModifier =
-                CurryMod.getModuleManager().getModule(ChatModifier.class);
-
-        if (chatModifier.isEnabled() && chatModifier.getClearChat().getValue()) {
-            return color & 0x00FFFFFF; // strip alpha (transparent bg)
-        }
-
-        return color;
-    }
-
 }

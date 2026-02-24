@@ -8,6 +8,7 @@ import dev.logging4j.currymod.util.MinecraftInterface;
 import dev.logging4j.currymod.util.RenderUtils;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
+import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 
 import java.awt.*;
@@ -25,7 +26,7 @@ public class HudComponent implements MinecraftInterface {
     }
 
     public void render(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
-        MatrixStack stack = context.getMatrices();
+        Matrix3x2f stack = context.getMatrices();
 
         if (dragging) {
             hudElement.x = (int) ((mouseX - dragX) / hudElement.scale);
@@ -34,20 +35,18 @@ public class HudComponent implements MinecraftInterface {
 
         hudElement.clampHudElement();
 
-        stack.push();
-
-        stack.scale(hudElement.scale, hudElement.scale, hudElement.scale);
+        stack.scale(hudElement.scale, hudElement.scale);
 
         hudElement.render(context);
 
-        stack.pop();
+        stack.scale(1f / hudElement.scale, 1f / hudElement.scale);
 
         int scaledX = (int) (hudElement.x * hudElement.scale);
         int scaledY = (int) (hudElement.y * hudElement.scale);
         int scaledWidth = (int) (hudElement.width * hudElement.scale);
         int scaledHeight = (int) (hudElement.height * hudElement.scale);
 
-        context.drawBorder(scaledX, scaledY, scaledWidth, scaledHeight, Color.WHITE.getRGB());
+        context.drawStrokedRectangle(scaledX, scaledY, scaledWidth, scaledHeight, Color.WHITE.getRGB());
 
         if (!hudElement.isShown()) {
             context.fill(scaledX, scaledY, scaledX + scaledWidth, scaledY + scaledHeight, new Color(255, 0, 0, 100).getRGB());
@@ -62,7 +61,7 @@ public class HudComponent implements MinecraftInterface {
             );
 
             if (CurryMod.getModuleManager().getModule(HudEditor.class).getDescriptionNigger().getValue()){
-                RenderUtils.drawNiggerPointingAtWords(context, hudElement.getDescription(), mc.getWindow().getScaledWidth() - 260, mc.getWindow().getScaledHeight() - 230);
+                RenderUtils.drawAveriPointingAtWords(context, hudElement.getDescription(), mc.getWindow().getScaledWidth() - 260, mc.getWindow().getScaledHeight() - 230);
             }
         }
     }

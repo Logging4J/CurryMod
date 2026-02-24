@@ -2,19 +2,15 @@ package dev.logging4j.currymod.module;
 
 import de.florianmichael.dietrichevents2.DietrichEvents2;
 import dev.logging4j.currymod.listener.IKeyListener;
-import dev.logging4j.currymod.module.modules.client.Capes;
-import dev.logging4j.currymod.module.modules.client.ClickGUI;
-import dev.logging4j.currymod.module.modules.client.Colors;
-import dev.logging4j.currymod.module.modules.client.HudEditor;
+import dev.logging4j.currymod.module.modules.client.*;
 import dev.logging4j.currymod.module.modules.exploit.XCarry;
-import dev.logging4j.currymod.module.modules.fun.BasketBallPeople;
-import dev.logging4j.currymod.module.modules.fun.Jew;
-import dev.logging4j.currymod.module.modules.fun.Twerk;
+import dev.logging4j.currymod.module.modules.fun.*;
 import dev.logging4j.currymod.module.modules.misc.AutoRespawn;
 import dev.logging4j.currymod.module.modules.misc.ChatModifier;
 import dev.logging4j.currymod.module.modules.misc.PlayerProtect;
 import dev.logging4j.currymod.module.modules.movement.AutoWalk;
 import dev.logging4j.currymod.module.modules.movement.EntityControl;
+import dev.logging4j.currymod.module.modules.movement.Sprint;
 import dev.logging4j.currymod.module.modules.movement.Velocity;
 import dev.logging4j.currymod.module.modules.visual.*;
 import dev.logging4j.currymod.module.option.options.OptionKeybind;
@@ -37,8 +33,8 @@ public class ModuleManager implements IKeyListener, MinecraftInterface {
 
         add(Jew.class);
         add(Colors.class);
-//        add(NaziClouds.class);
-//        add(TudouSky.class);
+        add(DiscordRPC.class);
+        add(NaziClouds.class);
         add(HudEditor.class);
         add(ClickGUI.class);
         add(Brightness.class);
@@ -64,7 +60,10 @@ public class ModuleManager implements IKeyListener, MinecraftInterface {
         add(PlayerProtect.class);
         add(Velocity.class);
         add(XCarry.class);
-        add(NameTags.class);
+        add(Time.class);
+        add(SkyColor.class);
+//        add(NameTags.class);
+        add(Sprint.class);
 
         DietrichEvents2.global().subscribe(KeyEvent.ID, this);
     }

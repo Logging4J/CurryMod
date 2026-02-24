@@ -14,10 +14,8 @@ public class LocationElement extends HudElement {
 
     @Override
     public void render(DrawContext context) {
-        Vec3d pos = mc.player.getPos();
-
-        int netherX = (int) Math.round(pos.x / 8.0);
-        int netherZ = (int) Math.round(pos.z / 8.0);
+        int netherX = (int) Math.round(mc.player.getX() / 8.0);
+        int netherZ = (int) Math.round(mc.player.getZ() / 8.0);
 
         float angle = (mc.player.getYaw() % 360 + 360) % 360;
         int index = (int)((angle + 45) / 90) % 4;
@@ -32,9 +30,9 @@ public class LocationElement extends HudElement {
 
         String coordsStr = String.format(
                 "%.2f, %.2f, %.2f " + Formatting.GRAY + "[" + Formatting.WHITE + "%d, %d" + Formatting.GRAY + "]",
-                pos.x, pos.y, pos.z,
-                isNether ? (int) (pos.x * 8) : netherX,
-                isNether ? (int) (pos.z * 8) : netherZ
+                mc.player.getX(), mc.player.getY(), mc.player.getZ(),
+                isNether ? (int) (mc.player.getX() * 8) : netherX,
+                isNether ? (int) (mc.player.getZ() * 8) : netherZ
         );
 
         boolean flipHori = x < (mc.getWindow().getScaledWidth() / 2) - (mc.textRenderer.getWidth(coordsStr) / 2);

@@ -4,6 +4,7 @@ import dev.logging4j.currymod.CurryMod;
 import dev.logging4j.currymod.module.modules.visual.NoRender;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.hud.InGameOverlayRenderer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.math.MatrixStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +20,7 @@ public class InGameOverlayRendererMixin {
             at = @At("HEAD"),
             cancellable = true
     )
-    private static void renderFireOverlayHEAD(MinecraftClient client, MatrixStack matrices, CallbackInfo ci) {
+    private static void renderFireOverlayHEAD(MatrixStack matrices, VertexConsumerProvider vertexConsumers, Sprite sprite, CallbackInfo ci) {
         NoRender noRender = CurryMod.getModuleManager().getModule(NoRender.class);
 
         if(noRender.isEnabled() && noRender.getFire().getValue()) {
@@ -32,7 +33,7 @@ public class InGameOverlayRendererMixin {
             at = @At("HEAD"),
             cancellable = true
     )
-    private static void renderUnderwaterOverlayHEAD(MinecraftClient client, MatrixStack matrices, CallbackInfo ci) {
+    private static void renderUnderwaterOverlayHEAD(MinecraftClient client, MatrixStack matrices, VertexConsumerProvider vertexConsumers, CallbackInfo ci) {
         NoRender noRender = CurryMod.getModuleManager().getModule(NoRender.class);
 
         if (noRender.isEnabled() && noRender.getLiquid().getValue()){
@@ -45,7 +46,7 @@ public class InGameOverlayRendererMixin {
             at = @At("HEAD"),
             cancellable = true
     )
-    private static void renderInWallOverlayHEAD(Sprite sprite, MatrixStack matrices, CallbackInfo ci) {
+    private static void renderInWallOverlayHEAD(Sprite sprite, MatrixStack matrices, VertexConsumerProvider vertexConsumers, CallbackInfo ci) {
         NoRender noRender = CurryMod.getModuleManager().getModule(NoRender.class);
 
         if(noRender.isEnabled() && noRender.getWall().getValue()) {

@@ -13,11 +13,13 @@ import org.spongepowered.asm.mixin.injection.At;
 public class EndermanEntityRendererMixin {
 
     @ModifyReturnValue(
-            method = "getTexture(Lnet/minecraft/entity/mob/EndermanEntity;)Lnet/minecraft/util/Identifier;",
+            method = "getTexture(Lnet/minecraft/client/render/entity/state/EndermanEntityRenderState;)Lnet/minecraft/util/Identifier;",
             at = @At("TAIL")
     )
-    public Identifier getTexture(Identifier original) {
-        return CurryMod.getModuleManager().getModule(BasketBallPeople.class).isEnabled() ? ResourceBank.BASKETBALL_PERSON : original;
+    private Identifier getTexture(Identifier original) {
+        return CurryMod.getModuleManager().getModule(BasketBallPeople.class).isEnabled()
+                ? ResourceBank.BASKETBALL_PERSON
+                : original;
     }
 
 }

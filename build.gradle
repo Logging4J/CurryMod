@@ -1,6 +1,6 @@
 plugins {
     id "com.peterabeles.gversion" version "1.10.2"
-    id 'fabric-loom' version '1.14-SNAPSHOT'
+    id 'fabric-loom' version '1.15-SNAPSHOT'
     id "io.freefair.lombok" version "8.6"
     id 'maven-publish'
 }
@@ -14,15 +14,7 @@ base {
 
 
 repositories {
-    maven {
-        name = 'Ladysnake Mods'
-        url = 'https://maven.ladysnake.org/releases'
-        content {
-            includeGroup 'io.github.ladysnake'
-            includeGroup 'org.ladysnake'
-            includeGroupByRegex 'dev\\.onyxstudios.*'
-        }
-    }
+    mavenCentral()
 }
 
 dependencies {
@@ -30,13 +22,10 @@ dependencies {
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
     implementation "de.florianmichael:DietrichEvents2:${project.dietrichevents2_version}"
     include "de.florianmichael:DietrichEvents2:${project.dietrichevents2_version}"
-
-    modImplementation "org.ladysnake:satin:${satin_version}"
-    include "org.ladysnake:satin:${satin_version}"
 }
 
 processResources {

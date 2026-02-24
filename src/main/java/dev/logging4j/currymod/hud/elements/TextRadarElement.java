@@ -9,6 +9,9 @@ import net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.util.DefaultSkinHelper;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.PlayerSkinType;
+import net.minecraft.entity.player.SkinTextures;
+import net.minecraft.util.AssetInfo;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 
@@ -83,7 +86,7 @@ public class TextRadarElement extends HudElement {
         private final PlayerEntity player;
         private final int yOffset;
         private final boolean fake;
-        private final Identifier fakeSkin;
+        private final SkinTextures fakeSkin;
 
         @Getter
         private final String text;
@@ -94,7 +97,7 @@ public class TextRadarElement extends HudElement {
             this.fake = fake;
 
             if (fake) {
-                this.fakeSkin = DefaultSkinHelper.getTexture();
+                this.fakeSkin = new SkinTextures(new AssetInfo.TextureAssetInfo(DefaultSkinHelper.getTexture()), null, null, PlayerSkinType.WIDE, false);
                 this.text = buildFakeText();
             } else {
                 this.fakeSkin = null;

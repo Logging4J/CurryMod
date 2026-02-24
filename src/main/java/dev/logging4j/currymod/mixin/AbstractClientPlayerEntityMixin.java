@@ -5,7 +5,9 @@ import dev.logging4j.currymod.module.modules.client.Capes;
 import dev.logging4j.currymod.module.modules.fun.Jew;
 import dev.logging4j.currymod.util.ResourceBank;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.util.SkinTextures;
+import net.minecraft.client.render.entity.feature.CapeFeatureRenderer;
+import net.minecraft.entity.player.SkinTextures;
+import net.minecraft.util.AssetInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class AbstractClientPlayerEntityMixin {
 
     @Inject(
-            method = "getSkinTextures",
+            method = "getSkin",
             at = @At("RETURN"),
             cancellable = true
     )
@@ -26,10 +28,9 @@ public class AbstractClientPlayerEntityMixin {
         Jew jew = CurryMod.getModuleManager().getModule(Jew.class);
 
         cir.setReturnValue(new SkinTextures(
-                jew.isEnabled() ? ResourceBank.JEW_SKIN : textures.texture(),
-                textures.textureUrl(),
-                capes.isEnabled() ? capes.getCapeMap().get(capes.getMode().getValue()) : textures.capeTexture(),
-                textures.elytraTexture(),
+                jew.isEnabled() ? new AssetInfo.TextureAssetInfo(ResourceBank.JEW_SKIN,ResourceBank.JEW_SKIN) : textures.body(),
+                capes.isEnabled() ? new AssetInfo.TextureAssetInfo(capes.getCapeMap().get(capes.getMode().getValue()), capes.getCapeMap().get(capes.getMode().getValue())) : textures.cape(),
+                textures.elytra(),
                 textures.model(),
                 textures.secure()
         ));

@@ -1,13 +1,19 @@
 package dev.logging4j.currymod.mixin;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import dev.logging4j.currymod.GitInfo;
 import dev.logging4j.currymod.screen.title.HomieText;
 import dev.logging4j.currymod.util.MinecraftInterface;
+import dev.logging4j.currymod.util.RenderUtils;
+import dev.logging4j.currymod.util.ResourceBank;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.SplashTextRenderer;
 import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.util.Window;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -29,7 +35,7 @@ import java.util.List;
 public class TitleScreenMixin extends Screen implements MinecraftInterface {
 
 
-    @Shadow @Nullable private SplashTextRenderer splashText = new SplashTextRenderer(Formatting.LIGHT_PURPLE + "Free My Nigga P.Diddy!");
+    @Shadow @Nullable private SplashTextRenderer splashText = new SplashTextRenderer(Text.of(Formatting.LIGHT_PURPLE + "Free My Nigga P.Diddy!"));
     @Unique private List<HomieText> homieTexts;
 
     protected TitleScreenMixin(Text title) {
@@ -49,6 +55,12 @@ public class TitleScreenMixin extends Screen implements MinecraftInterface {
             homieText.updatePos();
             context.drawTextWithShadow(mc.textRenderer, homieText.getName(), (int) homieText.getX(), (int) homieText.getY(), homieText.getColor().getRGB());
         });
+
+        int textureWidth = 1142 / 3;
+        int textureHeight = 1081 / 3;
+
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, ResourceBank.AVERI, mc.getWindow().getScaledWidth() - textureWidth, mc.getWindow().getScaledHeight() - textureHeight, 0, 0, textureWidth, textureHeight, textureWidth, textureHeight);
+
     }
 
     @Inject(
@@ -60,8 +72,8 @@ public class TitleScreenMixin extends Screen implements MinecraftInterface {
         Window window = client.getWindow();
         String[] homies = {
                 "Logging4J", "_WMS", "CatGirlLana", "Audsis", "Tuco", "TudouCat", "Slimmask", "Fuzse",
-                "NewHag", "SpikeStinger", "DevOfDeath", "Baitpl",
-                "dogbat", "3958", "Anthhurs", "BossStack", "Troppy"
+                "NewHag", "SpikeStinger", "DevOfDeath", "Baitpl", "dogbat", "3958", "Anthhurs", "BossStack",
+                "Troppy" , "Caden88", "zopwo"
         };
         Arrays.stream(homies).forEach(homie -> {
             homieTexts.add(new HomieText(homie, window.getScaledWidth(), window.getScaledHeight()));

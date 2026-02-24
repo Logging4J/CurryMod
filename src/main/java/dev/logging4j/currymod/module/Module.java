@@ -6,6 +6,7 @@ import dev.logging4j.currymod.util.MinecraftInterface;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.item.Item;
 import net.minecraft.network.packet.Packet;
@@ -41,7 +42,7 @@ public abstract class Module implements MinecraftInterface {
 
         this.options = new ArrayList<>();
 
-        this.keybind = new OptionKeybind(InputUtil.fromKeyCode(GLFW.GLFW_KEY_UNKNOWN, 0));
+        this.keybind = new OptionKeybind(InputUtil.fromKeyCode(new KeyInput(GLFW.GLFW_KEY_UNKNOWN, 0, 0)));
         addOptions(keybind);
     }
 

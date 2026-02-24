@@ -21,13 +21,10 @@ public class ChatModifier extends Module implements IMessageSendListener, IMessa
     private final OptionBoolean timestamps = new OptionBoolean("Timestamps", true);
 
     @Getter
-    private final OptionBoolean clearChat = new OptionBoolean("ClearChat", true);
-
-    @Getter
     private final OptionBoolean keepHistory = new OptionBoolean("KeepHistory", true);
 
     public ChatModifier() {
-        addOptions(greenText, suffix, timestamps, clearChat, keepHistory);
+        addOptions(greenText, suffix, timestamps, keepHistory);
     }
 
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("HH:mm:ss");

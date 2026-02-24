@@ -3,12 +3,14 @@ package dev.logging4j.currymod.mixin;
 import de.florianmichael.dietrichevents2.DietrichEvents2;
 import dev.logging4j.currymod.listener.IPacketReceiveListener;
 import dev.logging4j.currymod.listener.IPacketSendListener;
+import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.PacketCallbacks;
 import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BundleS2CPacket;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,11 +21,11 @@ import java.util.Iterator;
 @Mixin(ClientConnection.class)
 public class ClientConnectionMixin {
     @Inject(
-            method = "send(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/PacketCallbacks;Z)V",
+            method = "send(Lnet/minecraft/network/packet/Packet;Lio/netty/channel/ChannelFutureListener;Z)V",
             at = @At("HEAD"),
             cancellable = true
     )
-    public void sendHEAD(Packet<?> packet, PacketCallbacks callbacks, boolean flush, CallbackInfo ci) {
+    public void sendHEAD(Packet<?> packet, @Nullable ChannelFutureListener listener, boolean flush, CallbackInfo ci) {
         IPacketSendListener.PacketSendEvent event = new IPacketSendListener.PacketSendEvent(packet);
         DietrichEvents2.global().call(IPacketSendListener.PacketSendEvent.ID, event);
 

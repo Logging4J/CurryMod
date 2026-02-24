@@ -7,6 +7,8 @@ import dev.logging4j.currymod.hud.HudManager;
 import dev.logging4j.currymod.listener.IGameJoinListener;
 import dev.logging4j.currymod.module.ModuleManager;
 import dev.logging4j.currymod.util.ChatUtils;
+import dev.logging4j.currymod.util.FrameCounter;
+import dev.logging4j.currymod.util.discord.RPCManager;
 import lombok.Getter;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -32,6 +34,9 @@ public class CurryMod implements ClientModInitializer, IGameJoinListener {
     private static HudManager hudManager;
 
     private static ConfigManager configManager;
+    @Getter private static FrameCounter frameCounter;
+
+    @Getter private static RPCManager rpcManager;
 
     private boolean firstLaunch = false;
 
@@ -45,10 +50,12 @@ public class CurryMod implements ClientModInitializer, IGameJoinListener {
             FOLDER.mkdir();
         }
 
+        rpcManager = new RPCManager();
         commandManager = new CommandManager();
         moduleManager = new ModuleManager();
         hudManager = new HudManager();
         configManager = new ConfigManager();
+        frameCounter = new FrameCounter();
 
         configManager.readAll();
 

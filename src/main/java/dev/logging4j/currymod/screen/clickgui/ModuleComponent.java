@@ -8,9 +8,11 @@ import dev.logging4j.currymod.module.option.options.OptionMode;
 import dev.logging4j.currymod.module.option.options.OptionNumber;
 import dev.logging4j.currymod.util.MinecraftInterface;
 import dev.logging4j.currymod.util.RenderUtils;
+import dev.logging4j.currymod.util.ResourceBank;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderLayer;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -27,6 +29,8 @@ public class ModuleComponent implements MinecraftInterface {
     private final Module module;
     @Setter private int yOffset;
     @Getter private boolean open;
+
+    private float animTime = 0f;
 
     public ModuleComponent(Module module, Panel parent, int yOffset) {
         this.module = module;
@@ -58,6 +62,34 @@ public class ModuleComponent implements MinecraftInterface {
         width = parent.getWidth();
         height = parent.getHeight();
 
+//        if (isHovered(mouseX, mouseY, x, y, width, height)) {
+//            int imgX = 0;
+//            int imgY = mc.getWindow().getScaledHeight() - 231;
+//            int imgW = 255;
+//
+//            int bx = imgX + 140;
+//            int by = imgY + 90;
+//            int bw = 180;
+//            int bh = 80;
+//
+//            animTime += delta * 0.6f;
+//
+//            int frame = ((int) animTime) % 4;
+//
+//            context.drawTexture(
+//                    RenderLayer::getGuiTextured,
+//                    ResourceBank.of("textures/animation/" + (frame + 1) + ".png"),
+//                    imgX, imgY,
+//                    0, 0,
+//                    255, 231,
+//                    255, 231
+//            );
+//
+//            context.fill(bx, by, bx + bw, by + bh, 0xFF000000);
+//
+//            context.drawBorder(bx, by, bw, bh, 0xFFFFFFFF);
+//        }
+
         float target = getTargetHeight();
         animatedHeight += (target - animatedHeight) * ANIM_SPEED;
 
@@ -79,16 +111,18 @@ public class ModuleComponent implements MinecraftInterface {
 
         double scale = mc.getWindow().getScaleFactor();
 
-        RenderSystem.enableScissor(
-                (int) ((x + 3) * scale),
-                (int) ((mc.getWindow().getScaledHeight() - (scissorY + scissorHeight)) * scale),
-                (int) ((width - 6) * scale),
-                (int) (scissorHeight * scale)
+        RenderSystem.getScissorStateForRenderTypeDraws().enable(
+                (int)((x + 3) * scale),
+                (int)((mc.getWindow().getScaledHeight() - (scissorY + scissorHeight)) * scale),
+                (int)((width - 6) * scale),
+                (int)(scissorHeight * scale)
         );
+
         for (OptionComponent optionComponent : optionComponents) {
             optionComponent.render(context, mouseX, mouseY, delta);
         }
-        RenderSystem.disableScissor();
+
+        RenderSystem.getScissorStateForRenderTypeDraws().disable();
     }
     public void mouseClicked(double mouseX, double mouseY, int button) {
         if (isHovered(mouseX, mouseY, x, y, width, height)) {

@@ -8,7 +8,7 @@ import dev.logging4j.currymod.screen.hud.HudEditorScreen;
 import dev.logging4j.currymod.util.MinecraftInterface;
 import lombok.Getter;
 import lombok.SneakyThrows;
-import net.minecraft.client.util.math.MatrixStack;
+import org.joml.Matrix3x2fStack;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -26,7 +26,7 @@ public class HudManager implements IRender2DListener, MinecraftInterface {
         add(LocationElement.class);
         add(WelcomerElement.class);
         add(TextRadarElement.class);
-        add(InfoElement.class);
+        add(FPSElement.class);
 
         DietrichEvents2.global().subscribe(Render2DEvent.ID, this);
         CurryMod.LOGGER.info("HudManager Initialized");
@@ -43,15 +43,15 @@ public class HudManager implements IRender2DListener, MinecraftInterface {
         hudElements.forEach(hudElement -> {
             hudElement.clampHudElement();
             if (hudElement.isShown()) {
-                MatrixStack stack = event.getContext().getMatrices();
+                Matrix3x2fStack stack = event.getContext().getMatrices();
 
-                stack.push();
+                stack.pushMatrix();
 
-                stack.scale(hudElement.scale, hudElement.scale, hudElement.scale);
+                stack.scale(hudElement.scale, hudElement.scale);
 
                 hudElement.render(event.getContext());
 
-                stack.pop();
+                stack.popMatrix();
             }
         });
     }

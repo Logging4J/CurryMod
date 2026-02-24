@@ -1,5 +1,6 @@
 package dev.logging4j.currymod.module.modules.visual;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import de.florianmichael.dietrichevents2.DietrichEvents2;
 import dev.logging4j.currymod.CurryMod;
 import dev.logging4j.currymod.listener.IPacketReceiveListener;
@@ -8,6 +9,8 @@ import dev.logging4j.currymod.module.Module;
 import dev.logging4j.currymod.module.option.options.OptionMode;
 import dev.logging4j.currymod.util.RenderUtils;
 import dev.logging4j.currymod.util.ResourceBank;
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -17,8 +20,6 @@ import net.minecraft.registry.Registry;
 import net.minecraft.resource.Resource;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
-import org.ladysnake.satin.api.managed.ManagedShaderEffect;
-import org.ladysnake.satin.api.managed.ShaderEffectManager;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -28,7 +29,7 @@ import java.util.Map;
 @Module.Info(name = "KillEffects", description = "Kill effects", category = Module.Category.VISUAL)
 public class KillEffects extends Module implements IPacketReceiveListener, IRender2DListener {
 
-    private final OptionMode mode = new OptionMode("Mode", "PhonkEdit", "Lighting", "PhonkEdit");
+    private final OptionMode mode = new OptionMode("Mode", "PhonkEdit", "Lightning", "PhonkEdit");
     public static final SoundEvent[] PHONK_SOUNDS = new SoundEvent[10];
     private static final List<Identifier> SKULLS = new ArrayList<>();
 
@@ -118,9 +119,6 @@ public class KillEffects extends Module implements IPacketReceiveListener, IRend
         int fullW = event.getContext().getScaledWindowWidth();
         int fullH = event.getContext().getScaledWindowHeight();
 
-        RenderUtils.GRAYSCALE_SHADER.setUniformValue("Intensity", 1.0f);
-        RenderUtils.GRAYSCALE_SHADER.render(event.getRenderTickCounter().getTickDelta(false));
-
         int texW = 512, texH = 512;
         double scale  = Math.min((double) fullW / texW, (double) fullH / texH) * 0.3;
         int centerX   = fullW >> 1;
@@ -143,13 +141,13 @@ public class KillEffects extends Module implements IPacketReceiveListener, IRend
         double offsetX = centerX - (texW * scale) / 2.0 + shakeX;
         double offsetY = centerY - (texH * scale) / 2.0 + yShift + shakeY;
 
-        event.getContext().getMatrices().push();
-        event.getContext().getMatrices().translate(offsetX, offsetY, 0);
-        event.getContext().getMatrices().scale((float) scale, (float) scale, 1f);
+        event.getContext().getMatrices().pushMatrix();
+        event.getContext().getMatrices().translate((float) offsetX, (float) offsetY);
+        event.getContext().getMatrices().scale((float) scale, (float) scale);
 
-        event.getContext().drawTexture(currentSkull, 0, 0, 0, 0, texW, texH, texW, texH);
+        event.getContext().drawTexture(RenderPipelines.GUI, currentSkull, 0, 0, 0, 0, texW, texH, texW, texH);
 
-        event.getContext().getMatrices().pop();
+        event.getContext().getMatrices().popMatrix();
     }
 
     @Override

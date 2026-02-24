@@ -5,6 +5,7 @@ import dev.logging4j.currymod.module.modules.client.HudEditor;
 import dev.logging4j.currymod.screen.hud.components.HudComponent;
 import dev.logging4j.currymod.util.RenderUtils;
 import lombok.Getter;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -41,15 +42,15 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        hudComponents.forEach(hudComponent -> hudComponent.mouseClicked(mouseX, mouseY, button));
-        return super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(Click click, boolean doubled) {
+        hudComponents.forEach(hudComponent -> hudComponent.mouseClicked(click.x(), click.y(), click.button()));
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        hudComponents.forEach(hudComponent -> hudComponent.mouseReleased(mouseX, mouseY, button));
-        return super.mouseReleased(mouseX, mouseY, button);
+    public boolean mouseReleased(Click click) {
+        hudComponents.forEach(hudComponent -> hudComponent.mouseReleased(click.x(), click.y(), click.button()));
+        return super.mouseReleased(click);
     }
 
     @Override
