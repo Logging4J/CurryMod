@@ -23,7 +23,7 @@ public class InGameOverlayRendererMixin {
     private static void renderFireOverlayHEAD(MatrixStack matrices, VertexConsumerProvider vertexConsumers, Sprite sprite, CallbackInfo ci) {
         NoRender noRender = CurryMod.getModuleManager().getModule(NoRender.class);
 
-        if(noRender.isEnabled() && noRender.getFire().getValue()) {
+        if (noRender.isEnabled() && noRender.getFire().getValue()) {
             ci.cancel();
         }
     }
@@ -36,7 +36,7 @@ public class InGameOverlayRendererMixin {
     private static void renderUnderwaterOverlayHEAD(MinecraftClient client, MatrixStack matrices, VertexConsumerProvider vertexConsumers, CallbackInfo ci) {
         NoRender noRender = CurryMod.getModuleManager().getModule(NoRender.class);
 
-        if (noRender.isEnabled() && noRender.getLiquid().getValue()){
+        if (noRender.isEnabled() && noRender.getLiquid().getValue()) {
             ci.cancel();
         }
     }
@@ -49,7 +49,7 @@ public class InGameOverlayRendererMixin {
     private static void renderInWallOverlayHEAD(Sprite sprite, MatrixStack matrices, VertexConsumerProvider vertexConsumers, CallbackInfo ci) {
         NoRender noRender = CurryMod.getModuleManager().getModule(NoRender.class);
 
-        if(noRender.isEnabled() && noRender.getWall().getValue()) {
+        if (noRender.isEnabled() && noRender.getWall().getValue()) {
             ci.cancel();
         }
     }

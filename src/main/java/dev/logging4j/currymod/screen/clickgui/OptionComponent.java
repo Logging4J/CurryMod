@@ -2,29 +2,58 @@ package dev.logging4j.currymod.screen.clickgui;
 
 import dev.logging4j.currymod.module.option.Option;
 import dev.logging4j.currymod.util.MinecraftInterface;
+import dev.logging4j.currymod.util.RenderUtils;
 import net.minecraft.client.gui.DrawContext;
 
-public abstract class OptionComponent implements MinecraftInterface {
+import java.awt.*;
 
-    protected int x, y, width, height, yOffset;
-    protected ModuleComponent parent;
-    protected Option<?> option;
+public abstract class OptionComponent<O extends Option<?>> implements MinecraftInterface {
 
-    public OptionComponent(ModuleComponent parent, Option<?> option, int yOffset) {
+    protected final ModuleComponent parent;
+    protected final O option;
+    protected int yOffset;
+    protected int x, y, width, height;
+
+    protected OptionComponent(ModuleComponent parent, O option) {
         this.parent = parent;
         this.option = option;
+    }
+
+    public int getRows() {
+        return 1;
+    }
+
+    void setYOffset(int yOffset) {
         this.yOffset = yOffset;
     }
 
-    public abstract void render(DrawContext context, int mouseX, int mouseY, float deltaTicks);
+    protected void updateBounds() {
+        x = parent.getX();
+        y = parent.getY() + yOffset;
+        width = parent.getWidth();
+        height = parent.getHeight();
+    }
 
-    public abstract void mouseClicked(double mouseX, double mouseY, int button);
+    public abstract void render(DrawContext context, int mouseX, int mouseY, float delta);
 
-    public abstract void mouseReleased(double mouseX, double mouseY, int button);
+    public void mouseClicked(double mouseX, double mouseY, int button) {}
 
-    public abstract void keyPressed(int keyCode, int scanCode, int modifiers);
+    public void mouseReleased(double mouseX, double mouseY, int button) {}
 
-    protected boolean isHovered(double mouseX, double mouseY, double x, double y, double width, double height) {
-        return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
+    protected boolean isHovered(double mouseX, double mouseY) {
+        return RenderUtils.isHovered(mouseX, mouseY, x, y, width, height);
+    }
+
+    protected int categoryColor() {
+        return parent.getParent().getCategory().getColor().getRGB();
+    }
+
+    protected int textY() {
+        return y + (height - mc.textRenderer.fontHeight) / 2;
+    }
+
+    protected void drawNameAndValue(DrawContext context, String value) {
+        context.drawText(mc.textRenderer, option.getName() + ": ", x + 5, textY(), Color.WHITE.getRGB(), true);
+        context.drawText(mc.textRenderer, value, x + width - mc.textRenderer.getWidth(value) - 5, textY(), Color.WHITE.getRGB(), true);
     }
 }

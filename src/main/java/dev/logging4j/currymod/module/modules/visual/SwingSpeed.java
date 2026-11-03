@@ -15,16 +15,6 @@ public class SwingSpeed extends Module {
     }
 
     @Override
-    protected void onEnable() {
-
-    }
-
-    @Override
-    protected void onDisable() {
-
-    }
-
-    @Override
     public String getDisplayInfo() {
         return speed.getValue().toString();
     }

@@ -1,28 +1,27 @@
 package dev.logging4j.currymod.module.modules.client;
 
+import dev.logging4j.currymod.module.Module;
 import dev.logging4j.currymod.module.option.options.OptionBoolean;
 import dev.logging4j.currymod.screen.hud.HudEditorScreen;
 import lombok.Getter;
-import dev.logging4j.currymod.module.Module;
 
 @Getter
 @Module.Info(name = "HudEditor", description = "Hud Editor", category = Module.Category.CLIENT)
 public class HudEditor extends Module {
 
-    private final OptionBoolean descriptionNigger = new OptionBoolean("Description Nigger", true);
+    private final OptionBoolean descriptionPerson = new OptionBoolean("Description Person", true);
 
     public HudEditor() {
-        addOptions(descriptionNigger);
+        addOptions(descriptionPerson);
     }
 
     @Override
     protected void onEnable() {
-        if (nullCheck()) return;
+        if (nullCheck()) {
+            setEnabled(false);
+            return;
+        }
+
         mc.setScreen(HudEditorScreen.getInstance());
-    }
-
-    @Override
-    protected void onDisable() {
-
     }
 }

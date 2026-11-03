@@ -17,28 +17,23 @@ import java.util.List;
 public class HudEditorScreen extends Screen {
 
     @Getter
-    private static HudEditorScreen instance = new HudEditorScreen();
+    private static final HudEditorScreen instance = new HudEditorScreen();
 
-    private final List<HudComponent> hudComponents;
+    private final List<HudComponent> hudComponents = new ArrayList<>();
 
-    public HudEditorScreen() {
+    private HudEditorScreen() {
         super(Text.literal("CurryMod HudEditor"));
-        hudComponents = new ArrayList<>();
-
-        CurryMod.getHudManager().getHudElements().forEach(hudElement -> {
-            hudComponents.add(new HudComponent(hudElement));
-        });
+        CurryMod.getHudManager().getHudElements().forEach(hudElement -> hudComponents.add(new HudComponent(hudElement)));
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
         super.render(context, mouseX, mouseY, deltaTicks);
 
-        RenderUtils.drawRect(context, client.getWindow().getScaledWidth() / 2, 0, 1, client.getWindow().getScaledHeight(), Color.WHITE.getRGB());
-        RenderUtils.drawRect(context, 0, client.getWindow().getScaledHeight() / 2, client.getWindow().getScaledWidth(), 1, Color.WHITE.getRGB());
+        RenderUtils.drawRect(context, width / 2, 0, 1, height, Color.WHITE.getRGB());
+        RenderUtils.drawRect(context, 0, height / 2, width, 1, Color.WHITE.getRGB());
 
-        hudComponents.forEach(hudComponent -> hudComponent.render(context, mouseX, mouseY, deltaTicks));
-
+        hudComponents.forEach(hudComponent -> hudComponent.render(context, mouseX, mouseY));
     }
 
     @Override
@@ -71,6 +66,5 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
-    public void renderInGameBackground(DrawContext context) {
-    }
+    public void renderInGameBackground(DrawContext context) {}
 }

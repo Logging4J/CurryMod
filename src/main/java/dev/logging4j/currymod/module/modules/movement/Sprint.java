@@ -4,8 +4,9 @@ import de.florianmichael.dietrichevents2.DietrichEvents2;
 import dev.logging4j.currymod.listener.IPrePlayerTickListener;
 import dev.logging4j.currymod.module.Module;
 import dev.logging4j.currymod.module.option.options.OptionMode;
+import net.minecraft.entity.Entity;
 
-@Module.Info(name = "Sprint", description = "Lazy ass nigger cant hit cntrl", category = Module.Category.MOVEMENT)
+@Module.Info(name = "Sprint", description = "Automatically sprint", category = Module.Category.MOVEMENT)
 public class Sprint extends Module implements IPrePlayerTickListener {
 
     private final OptionMode mode = new OptionMode("Mode", "Rage", "Legit", "Rage");
@@ -30,18 +31,24 @@ public class Sprint extends Module implements IPrePlayerTickListener {
     }
 
     public boolean canSprint() {
-        float movement = mode.getValue().equalsIgnoreCase("Rage") ? (Math.abs(mc.player.forwardSpeed) + Math.abs(mc.player.sidewaysSpeed)) : mc.player.forwardSpeed;
+        if (isRage()) return true;
 
-        if (movement <= (mc.player.isSubmergedInWater() ? 1.0E-5F : 0.8)) {
-            if (mode.getValue().equalsIgnoreCase("Legit")) return false;
-        }
+        float threshold = mc.player.isSubmergedInWater() ? 1.0E-5F : 0.8F;
+        if (mc.player.forwardSpeed <= threshold) return false;
 
-        boolean strictSprint = !(mc.player.isPartlyTouchingWater())
+        Entity vehicle = mc.player.getVehicle();
+        boolean canSprint = vehicle != null
+                ? vehicle.canSprintAsVehicle() && vehicle.isLogicalSideForUpdatingMovement()
+                : mc.player.getHungerManager().canSprint();
+
+        return canSprint
+                && !mc.player.isPartlyTouchingWater()
                 && !mc.player.hasBlindnessEffect()
-                && mc.player.hasVehicle() ? (mc.player.getVehicle().canSprintAsVehicle() && mc.player.getVehicle().isLogicalSideForUpdatingMovement()) : mc.player.getHungerManager().canSprint()
                 && (!mc.player.horizontalCollision || mc.player.collidedSoftly);
+    }
 
-        return mode.getValue().equalsIgnoreCase("Rage") || strictSprint;
+    private boolean isRage() {
+        return mode.getValue().equals("Rage");
     }
 
     @Override

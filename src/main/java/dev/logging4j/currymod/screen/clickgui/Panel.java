@@ -7,7 +7,6 @@ import dev.logging4j.currymod.util.RenderUtils;
 import lombok.Getter;
 import net.minecraft.client.gui.DrawContext;
 
-import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,7 +34,6 @@ public class Panel implements MinecraftInterface {
         this.animatedHeight = height;
 
         this.open = true;
-        this.dragging = false;
         this.moduleComponents = new ArrayList<>();
 
         int yOffset = height;
@@ -51,6 +49,8 @@ public class Panel implements MinecraftInterface {
             y = mouseY - dragY;
         }
 
+        updateButtons();
+
         float target = getPanelHeight();
         animatedHeight += (target - animatedHeight) * ANIM_SPEED;
 
@@ -62,18 +62,18 @@ public class Panel implements MinecraftInterface {
         RenderUtils.drawRect(context, x + 1, y + 1, width - 2, (int) animatedHeight - 2, ClickGUIScreen.BG_PANEL_DARK);
         context.drawTextWithShadow(mc.textRenderer, category.getName(), x + 5, y + (height - mc.textRenderer.fontHeight) / 2, -1);
 
-        String openString = open ? "∨" : "∧" ;
+        String openString = open ? "∨" : "∧";
 
         context.drawTextWithShadow(mc.textRenderer, openString, x + width - mc.textRenderer.getWidth(openString) - 5, y + (height - mc.textRenderer.fontHeight) / 2, -1);
         if (open) moduleComponents.forEach(moduleComponent -> moduleComponent.render(context, mouseX, mouseY, delta));
     }
 
     public void mouseClicked(double mouseX, double mouseY, int button) {
-        if (isHovered(mouseX, mouseY, x, y, width, height)) {
+        if (RenderUtils.isHovered(mouseX, mouseY, x, y, width, height)) {
             if (button == 0) {
                 dragging = true;
-                dragX = (int) ((mouseX - x));
-                dragY = (int) ((mouseY - y));
+                dragX = (int) (mouseX - x);
+                dragY = (int) (mouseY - y);
             } else if (button == 1) {
                 open = !open;
             }
@@ -82,37 +82,25 @@ public class Panel implements MinecraftInterface {
     }
 
     public void mouseReleased(double mouseX, double mouseY, int button) {
-        if(button == 0 && dragging) dragging = false;
+        if (button == 0) dragging = false;
         if (open) moduleComponents.forEach(moduleComponent -> moduleComponent.mouseReleased(mouseX, mouseY, button));
     }
 
-    public void updateButtons() {
+    private void updateButtons() {
         int offset = height;
-        for(ModuleComponent moduleComponent : moduleComponents) {
+        for (ModuleComponent moduleComponent : moduleComponents) {
             moduleComponent.setYOffset(offset);
-            offset += height;
-            if(moduleComponent.isOpen()) {
-                for(OptionComponent comp : moduleComponent.getOptionComponents()) {
-                    offset += height;
-                }
-            }
+            offset += moduleComponent.getTargetHeight();
         }
     }
 
     private int getPanelHeight() {
+        if (!open) return height;
+
         int total = height;
-        if (!open) return total;
         for (ModuleComponent moduleComponent : moduleComponents) {
-            total += height;
-            if (moduleComponent.isOpen()) {
-                total += moduleComponent.getOptionComponents().size() * height;
-            }
+            total += moduleComponent.getTargetHeight();
         }
-
         return total + 3;
-    }
-
-    private boolean isHovered(double mouseX, double mouseY, double x, double y, double width, double height) {
-        return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
     }
 }

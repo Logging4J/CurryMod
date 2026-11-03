@@ -1,58 +1,44 @@
 package dev.logging4j.currymod.hud;
 
 import de.florianmichael.dietrichevents2.DietrichEvents2;
-import dev.logging4j.currymod.CurryMod;
 import dev.logging4j.currymod.hud.elements.*;
 import dev.logging4j.currymod.listener.IRender2DListener;
 import dev.logging4j.currymod.screen.hud.HudEditorScreen;
 import dev.logging4j.currymod.util.MinecraftInterface;
 import lombok.Getter;
-import lombok.SneakyThrows;
 import org.joml.Matrix3x2fStack;
 
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 public class HudManager implements IRender2DListener, MinecraftInterface {
 
     @Getter
-    private final List<HudElement> hudElements;
+    private final List<HudElement> hudElements = List.of(
+            new WatermarkElement(),
+            new ModuleListElement(),
+            new LocationElement(),
+            new WelcomerElement(),
+            new TextRadarElement(),
+            new FPSElement()
+    );
 
     public HudManager() {
-        hudElements = new CopyOnWriteArrayList<>();
-
-        add(WatermarkElement.class);
-        add(ModuleListElement.class);
-        add(LocationElement.class);
-        add(WelcomerElement.class);
-        add(TextRadarElement.class);
-        add(FPSElement.class);
-
         DietrichEvents2.global().subscribe(Render2DEvent.ID, this);
-        CurryMod.LOGGER.info("HudManager Initialized");
-    }
-
-    @SneakyThrows
-    private void add(Class<? extends HudElement> hudClass) {
-        hudElements.add(hudClass.getConstructor().newInstance());
     }
 
     @Override
     public void onRender2D(Render2DEvent event) {
         if (mc.currentScreen instanceof HudEditorScreen || mc.getDebugHud().shouldShowDebugHud()) return;
-        hudElements.forEach(hudElement -> {
+
+        Matrix3x2fStack matrices = event.getContext().getMatrices();
+        for (HudElement hudElement : hudElements) {
             hudElement.clampHudElement();
-            if (hudElement.isShown()) {
-                Matrix3x2fStack stack = event.getContext().getMatrices();
+            if (!hudElement.isShown()) continue;
 
-                stack.pushMatrix();
-
-                stack.scale(hudElement.scale, hudElement.scale);
-
-                hudElement.render(event.getContext());
-
-                stack.popMatrix();
-            }
-        });
+            matrices.pushMatrix();
+            matrices.scale(hudElement.scale, hudElement.scale);
+            hudElement.render(event.getContext());
+            matrices.popMatrix();
+        }
     }
 }

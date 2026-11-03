@@ -1,56 +1,54 @@
 package dev.logging4j.currymod.util.discord;
 
+import dev.logging4j.currymod.CurryMod;
 import dev.logging4j.currymod.GitInfo;
-import dev.logging4j.currymod.util.MinecraftInterface;
 
-public class RPCManager implements MinecraftInterface {
-    public static boolean started;
-    private static final Discord rpc = Discord.INSTANCE;
-    public static DiscordRPC presence = new DiscordRPC();
-    private static Thread thread;
+public class RPCManager {
 
-    public void startRpc() {
-        if (!started) {
-            started = true;
-            DiscordEventHandlers handlers = new DiscordEventHandlers();
-            rpc.Discord_Initialize("1468453256597602389", handlers, true, "");
-            presence.startTimestamp = (System.currentTimeMillis() / 1000L);
-            presence.largeImageText = "v" + GitInfo.VERSION;
-            rpc.Discord_UpdatePresence(presence);
+    private static final String APPLICATION_ID = "1468453256597602389";
+    private static final long UPDATE_INTERVAL_MS = 2000L;
 
-            thread = new Thread(() -> {
-                while (!Thread.currentThread().isInterrupted()) {
-                    rpc.Discord_RunCallbacks();
+    private final DiscordRPC presence = new DiscordRPC();
+    private Thread thread;
 
-                    presence.state = "Putting black people on shock collars";
+    public synchronized void startRpc() {
+        if (thread != null) return;
 
-                    presence.smallImageText = GitInfo.MAVEN_NAME + " v" + GitInfo.VERSION + "+" + GitInfo.GIT_SHA.substring(0, 7);
-                    presence.smallImageKey = "small";
+        Discord rpc = Discord.INSTANCE;
+        rpc.Discord_Initialize(APPLICATION_ID, new DiscordEventHandlers(), true, "");
 
-                    presence.largeImageKey = "big";
+        presence.startTimestamp = System.currentTimeMillis() / 1000L;
+        presence.state = "Playing Minecraft";
+        presence.largeImageKey = "big";
+        presence.largeImageText = "v" + GitInfo.VERSION;
+        presence.smallImageKey = "small";
+        presence.smallImageText = CurryMod.VERSION_STRING;
 
-                    rpc.Discord_UpdatePresence(presence);
-                    try {
-                        Thread.sleep(2000L);
-                    } catch (InterruptedException ignored) {
-                    }
+        thread = new Thread(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                rpc.Discord_UpdatePresence(presence);
+                rpc.Discord_RunCallbacks();
+                try {
+                    Thread.sleep(UPDATE_INTERVAL_MS);
+                } catch (InterruptedException e) {
+                    break;
                 }
-            }, "TH-RPC-Handler");
-            thread.start();
-        }
+            }
+        }, "CurryMod-RPC");
+        thread.setDaemon(true);
+        thread.start();
     }
 
-    public void stopRpc() {
-        if (started) {
-            started = false;
+    public synchronized void stopRpc() {
+        if (thread == null) return;
 
-            if (thread != null && thread.isAlive()) {
-                thread.interrupt();
-            }
-
-            rpc.Discord_Shutdown();
-
-            thread = null;
+        thread.interrupt();
+        try {
+            thread.join(UPDATE_INTERVAL_MS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
         }
+        thread = null;
+        Discord.INSTANCE.Discord_Shutdown();
     }
 }

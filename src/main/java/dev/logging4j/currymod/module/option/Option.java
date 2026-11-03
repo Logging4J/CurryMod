@@ -3,39 +3,25 @@ package dev.logging4j.currymod.module.option;
 import dev.logging4j.currymod.util.MinecraftInterface;
 import lombok.Getter;
 
-import java.util.HashSet;
 import java.util.function.Consumer;
 
 @Getter
 public abstract class Option<T> implements MinecraftInterface {
-    private HashSet<Consumer<T>> updates;
+
     private final String name;
     private final T defaultValue;
+    private final Consumer<T> onUpdate;
     private T value;
 
     public Option(String name, T defaultValue) {
+        this(name, defaultValue, null);
+    }
+
+    public Option(String name, T defaultValue, Consumer<T> onUpdate) {
         this.name = name;
         this.defaultValue = defaultValue;
         this.value = defaultValue;
-    }
-
-    public Option(String name, T defaultValue,  Consumer<T> update) {
-        this.name = name;
-        this.defaultValue = defaultValue;
-        this.value = defaultValue;
-        updates = new HashSet<>();
-
-        updates.add(update);
-    }
-
-    public void update() {
-        if (updates != null && !nullCheck()) {
-            updates.forEach(update -> {
-                if (update != null) {
-                    update.accept(value);
-                }
-            });
-        }
+        this.onUpdate = onUpdate;
     }
 
     public void setValue(T value) {
@@ -43,6 +29,12 @@ public abstract class Option<T> implements MinecraftInterface {
             this.value = value;
         }
         update();
+    }
+
+    public void update() {
+        if (onUpdate != null && !nullCheck()) {
+            onUpdate.accept(value);
+        }
     }
 
     protected abstract boolean isValid(T value);

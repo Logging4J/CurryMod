@@ -3,8 +3,6 @@ package dev.logging4j.currymod.command.commands;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.logging4j.currymod.CurryMod;
 import dev.logging4j.currymod.command.Command;
 import dev.logging4j.currymod.module.Module;
@@ -12,15 +10,11 @@ import dev.logging4j.currymod.util.ChatUtils;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.text.Text;
-
-import java.util.Arrays;
-import java.util.concurrent.CompletableFuture;
 
 @Command.Info(name = "bind", usage = "bind <module> <key>")
 public class BindCommand extends Command {
 
-    public static final String[] BIND_TRANSLATION_KEYS = {
+    private static final String[] KEY_NAMES = {
             "unknown", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e",
             "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u",
             "v", "w", "x", "y", "z", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11",
@@ -37,43 +31,39 @@ public class BindCommand extends Command {
 
     @Override
     public void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
-        dispatcher.register(ClientCommandManager.literal(this.getName())
+        dispatcher.register(ClientCommandManager.literal(getName())
                 .executes(context -> sendUsageInstructions())
-                .then(ClientCommandManager.argument("name", StringArgumentType.string())
+                .then(ClientCommandManager.argument("module", StringArgumentType.string())
                         .suggests(suggestModules())
                         .then(ClientCommandManager.argument("key", StringArgumentType.string())
-                                .suggests((context, builder) -> suggestKeyboardBinds().getSuggestions(context, builder))
-                                .executes(context -> {
-                                    String key = StringArgumentType.getString(context, "key");
-                                    return bindKeyboard(context, key);
+                                .suggests((context, builder) -> {
+                                    String input = builder.getRemaining().toLowerCase();
+                                    for (String key : KEY_NAMES) {
+                                        if (key.startsWith(input)) builder.suggest(key);
+                                    }
+                                    return builder.buildFuture();
                                 })
+                                .executes(this::bind)
                         )
                 )
         );
     }
 
-    private SuggestionProvider<FabricClientCommandSource> suggestModules() {
-        return (context, builder) -> {
-            String input = builder.getRemaining().toLowerCase();
-            CurryMod.getModuleManager().getModules().stream()
-                    .map(Module::getName)
-                    .filter(name -> name.toLowerCase().startsWith(input))
-                    .forEach(builder::suggest);
-            return CompletableFuture.supplyAsync(builder::build);
-        };
-    }
+    private int bind(CommandContext<FabricClientCommandSource> context) {
+        String moduleName = StringArgumentType.getString(context, "module");
+        Module module = CurryMod.getModuleManager().getModule(moduleName);
+        if (module == null) {
+            return ChatUtils.sendErrorMessage("Module not found: " + moduleName, 0);
+        }
 
-    private SuggestionProvider<FabricClientCommandSource> suggestKeyboardBinds() {
-        return (context, builder) -> {
-            Arrays.stream(BIND_TRANSLATION_KEYS).forEach(builder::suggest);
-            return CompletableFuture.supplyAsync(builder::build);
-        };
-    }
+        InputUtil.Key key;
+        try {
+            key = InputUtil.fromTranslationKey("key.keyboard." + StringArgumentType.getString(context, "key"));
+        } catch (IllegalArgumentException e) {
+            return ChatUtils.sendErrorMessage("Unknown key: " + StringArgumentType.getString(context, "key"), 0);
+        }
 
-    private int bindKeyboard(CommandContext<?> context, String key) {
-        String[] data = context.getInput().split(" ");
-        Module module = CurryMod.getModuleManager().getModule(data[1]);
-        module.getKeybind().setValue(InputUtil.fromTranslationKey("key.keyboard." + key));
-        return ChatUtils.sendClientMessage(module.getName() + " Was Binded To " + Text.translatable(key).getString(), 1);
+        module.getKeybind().setValue(key);
+        return ChatUtils.sendClientMessage(module.getName() + " bound to " + key.getLocalizedText().getString(), 1);
     }
 }

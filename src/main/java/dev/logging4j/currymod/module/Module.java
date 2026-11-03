@@ -6,12 +6,9 @@ import dev.logging4j.currymod.util.MinecraftInterface;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.item.Item;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.util.Formatting;
-import org.lwjgl.glfw.GLFW;
 
 import java.awt.*;
 import java.lang.annotation.ElementType;
@@ -19,14 +16,14 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 @Getter
 public abstract class Module implements MinecraftInterface {
 
-    private final List<Option<?>> options;
-    private final OptionKeybind keybind;
+    private final List<Option<?>> options = new ArrayList<>();
+    private final OptionKeybind keybind = new OptionKeybind(InputUtil.UNKNOWN_KEY);
     private final String name;
     private final String description;
     private final Category category;
@@ -34,31 +31,26 @@ public abstract class Module implements MinecraftInterface {
     @Setter private boolean shown;
 
     public Module() {
-        this.name = this.getConstructor().name();
-        this.description = this.getConstructor().description();
-        this.category = this.getConstructor().category();
-        this.enabled = this.getConstructor().enabled();
-        this.shown = this.getConstructor().shown();
+        Info info = getClass().getAnnotation(Info.class);
+        this.name = info.name();
+        this.description = info.description();
+        this.category = info.category();
+        this.enabled = info.enabled();
+        this.shown = info.shown();
 
-        this.options = new ArrayList<>();
-
-        this.keybind = new OptionKeybind(InputUtil.fromKeyCode(new KeyInput(GLFW.GLFW_KEY_UNKNOWN, 0, 0)));
         addOptions(keybind);
     }
 
-    protected abstract void onEnable();
-    protected abstract void onDisable();
+    protected void onEnable() {}
 
-    public Info getConstructor() {
-        return this.getClass().getAnnotation(Info.class);
-    }
+    protected void onDisable() {}
 
-    public void addOptions(Option<?>... options) {
-        this.options.addAll(Arrays.asList(options));
+    protected void addOptions(Option<?>... options) {
+        Collections.addAll(this.options, options);
     }
 
     public void toggle() {
-        this.setEnabled(!this.isEnabled());
+        setEnabled(!enabled);
     }
 
     public void setEnabled(boolean enabled) {
@@ -68,21 +60,21 @@ public abstract class Module implements MinecraftInterface {
     }
 
     public final String getDisplayName() {
-        return getDisplayInfo().isBlank()
-                ? this.name
-                : this.name + Formatting.GRAY + " [" + Formatting.WHITE + this.getDisplayInfo() + Formatting.GRAY + "]";
+        String info = getDisplayInfo();
+        return info.isBlank()
+                ? name
+                : name + Formatting.GRAY + " [" + Formatting.WHITE + info + Formatting.GRAY + "]";
     }
 
     public String getDisplayInfo() {
         return "";
     }
 
-    public void send(Packet<?> packet) {
-        if (mc.getNetworkHandler() == null) return;
-
-        mc.getNetworkHandler().sendPacket(packet);
+    protected void send(Packet<?> packet) {
+        if (mc.getNetworkHandler() != null) {
+            mc.getNetworkHandler().sendPacket(packet);
+        }
     }
-
 
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.TYPE)
@@ -105,7 +97,7 @@ public abstract class Module implements MinecraftInterface {
         CLIENT("Client", new Color(255, 194, 0)),
         FUN("Fun", new Color(51, 152, 217));
 
-        final String name;
-        final Color color;
+        private final String name;
+        private final Color color;
     }
 }

@@ -1,6 +1,5 @@
 package dev.logging4j.currymod.screen.title;
 
-
 import dev.logging4j.currymod.util.MathUtils;
 import dev.logging4j.currymod.util.MinecraftInterface;
 import lombok.Getter;
@@ -42,8 +41,6 @@ public class HomieText implements MinecraftInterface {
     }
 
     private float generateInitialSpeed() {
-        return (float) ((Math.random() < 0.5 ? -1 : 1) * HomieText.DEFAULT_SPEED);
+        return (float) ((Math.random() < 0.5 ? -1 : 1) * DEFAULT_SPEED);
     }
-
-
 }

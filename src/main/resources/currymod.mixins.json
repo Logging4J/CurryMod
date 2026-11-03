@@ -4,7 +4,6 @@
   "package": "dev.logging4j.currymod.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "AbstractClientPlayerEntityMixin",
     "ArmorFeatureRendererMixin",
     "CameraMixin",
     "ChatHudMixin",
@@ -12,12 +11,10 @@
     "ClientConnectionMixin",
     "ClientPlayerEntityMixin",
     "ClientPlayNetworkHandlerMixin",
-    "ClientWorldMixin",
-    "CloudRendererMixin",
-    "EndermanEntityRendererMixin",
-    "EndermanEyesFeatureRendererMixin",
+    "EnvironmentAttributeInterpolatorMixin",
     "GameMenuScreenMixin",
     "GameRendererMixin",
+    "HeldItemRendererMixin",
     "IconsMixin",
     "InGameHudMixin",
     "InGameOverlayRendererMixin",
@@ -27,7 +24,7 @@
     "LogoDrawerMixin",
     "MinecraftClientMixin",
     "MobEntityMixin",
-    "PlayerEntityMixin",
+    "MouseMixin",
     "PlayerListEntryMixin",
     "ScreenMixin",
     "SplashOverlayMixin",
@@ -36,7 +33,8 @@
     "ToastManagerMixin",
     "accessor.ClientPlayerEntityAccessor",
     "accessor.EntityVelocityUpdateS2CPacketAccessor",
-    "accessor.ExplosionS2CPacketAccessor"
+    "accessor.ExplosionS2CPacketAccessor",
+    "accessor.InputAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -12,39 +12,40 @@ import java.lang.annotation.Target;
 
 public abstract class HudElement implements MinecraftInterface {
 
-    @Getter private String name, description;
-    public int x, y, width, height;
-    public float scale;
-    @Getter @Setter private boolean shown;
+    @Getter private final String name;
+    @Getter private final String description;
+    @Getter @Setter private boolean shown = true;
+
+    public int x, y;
+    public int width, height;
+    public float scale = 1.0f;
 
     public HudElement() {
-        this.name = this.getConstructor().name();
-        this.description = this.getConstructor().description();
-        this.x = this.getConstructor().defaultX();
-        this.y = this.getConstructor().defaultY();
-        this.shown = true;
-        this.scale = 1.0f;
+        Info info = getClass().getAnnotation(Info.class);
+        this.name = info.name();
+        this.description = info.description();
+        this.x = info.defaultX();
+        this.y = info.defaultY();
     }
 
     public void toggle() {
-        this.setShown(!shown);
+        shown = !shown;
     }
 
     public void clampHudElement() {
-        int scaledWidth = (int) (width * scale);
-        int scaledHeight = (int) (height * scale);
+        int maxX = (int) (mc.getWindow().getScaledWidth() / scale) - width;
+        int maxY = (int) (mc.getWindow().getScaledHeight() / scale) - height;
 
-        int maxX = mc.getWindow().getScaledWidth() - scaledWidth;
-        int maxY = mc.getWindow().getScaledHeight() - scaledHeight;
-
-        x = Math.max(0, Math.min(x, (int)(maxX / scale)));
-        y = Math.max(0, Math.min(y, (int)(maxY / scale)));
+        x = Math.max(0, Math.min(x, maxX));
+        y = Math.max(0, Math.min(y, maxY));
     }
 
     public abstract void render(DrawContext context);
 
-    public Info getConstructor() {
-        return this.getClass().getAnnotation(Info.class);
+    protected void renderLine(DrawContext context, String text) {
+        context.drawTextWithShadow(mc.textRenderer, text, x, y, -1);
+        width = mc.textRenderer.getWidth(text);
+        height = mc.textRenderer.fontHeight;
     }
 
     @Retention(RetentionPolicy.RUNTIME)
@@ -55,5 +56,4 @@ public abstract class HudElement implements MinecraftInterface {
         int defaultX();
         int defaultY();
     }
-
 }

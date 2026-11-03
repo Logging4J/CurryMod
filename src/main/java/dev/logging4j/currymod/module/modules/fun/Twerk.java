@@ -10,11 +10,11 @@ public class Twerk extends Module implements IPrePlayerTickListener {
 
     private final OptionNumber<Integer> delay = new OptionNumber<>("Delay", 5, 1, 20, 1);
 
+    private int ticks;
+
     public Twerk() {
         addOptions(delay);
     }
-
-    int count = 0;
 
     @Override
     protected void onEnable() {
@@ -24,17 +24,13 @@ public class Twerk extends Module implements IPrePlayerTickListener {
     @Override
     protected void onDisable() {
         DietrichEvents2.global().unsubscribe(PrePlayerTickEvent.ID, this);
+        mc.options.sneakKey.setPressed(false);
     }
-
 
     @Override
     public void onPrePlayerTick() {
-        if (count > delay.getValue()) {
-            mc.options.sneakKey.setPressed(true);
-            count = 0;
-        } else {
-            mc.options.sneakKey.setPressed(false);
-            count++;
-        }
+        boolean sneak = ticks > delay.getValue();
+        mc.options.sneakKey.setPressed(sneak);
+        ticks = sneak ? 0 : ticks + 1;
     }
 }

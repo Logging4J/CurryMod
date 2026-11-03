@@ -8,13 +8,11 @@ public class ClickGUI extends Module {
 
     @Override
     protected void onEnable() {
-        if (nullCheck()) return;
+        if (nullCheck()) {
+            setEnabled(false);
+            return;
+        }
 
         mc.setScreen(ClickGUIScreen.getInstance());
-    }
-
-    @Override
-    protected void onDisable() {
-
     }
 }

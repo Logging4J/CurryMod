@@ -22,5 +22,4 @@ public class LightmapTextureManagerMixin {
         if (CurryMod.getModuleManager().getModule(Brightness.class).isEnabled()) return 1250;
         return instance.floatValue();
     }
-
 }

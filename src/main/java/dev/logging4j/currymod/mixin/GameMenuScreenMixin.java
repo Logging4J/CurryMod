@@ -1,6 +1,5 @@
 package dev.logging4j.currymod.mixin;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -20,26 +19,19 @@ public abstract class GameMenuScreenMixin extends Screen {
 
     @Inject(method = "init", at = @At("RETURN"))
     private void addCopyIpButton(CallbackInfo ci) {
-        MinecraftClient client = MinecraftClient.getInstance();
         if (client.getCurrentServerEntry() == null) return;
 
         int buttonWidth = 204;
+        int buttonY = (int) (height * 0.25F) - 24;
 
-        int gridTop = (int)(this.height * 0.25F);
-        int buttonY = gridTop - 24;
+        ButtonWidget button = ButtonWidget.builder(Text.literal("Copy IP"), b -> {
+            ServerInfo server = client.getCurrentServerEntry();
+            if (server != null) {
+                client.keyboard.setClipboard(server.address);
+            }
+        }).width(buttonWidth).build();
 
-        ButtonWidget button = ButtonWidget.builder(
-                Text.literal("Copy IP"),
-                b -> {
-                    var server = client.getCurrentServerEntry();
-                    if (server != null) {
-                        client.keyboard.setClipboard(server.address);
-                    }
-                }
-        ).width(buttonWidth).build();
-
-        button.setPosition(this.width / 2 - buttonWidth / 2, buttonY);
-
-        this.addDrawableChild(button);
+        button.setPosition(width / 2 - buttonWidth / 2, buttonY);
+        addDrawableChild(button);
     }
 }

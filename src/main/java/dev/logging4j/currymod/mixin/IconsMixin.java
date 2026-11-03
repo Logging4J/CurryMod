@@ -18,7 +18,7 @@ public class IconsMixin implements MinecraftInterface {
 
     @Inject(method = "getIcon", at = @At("RETURN"), cancellable = true)
     private void getIconReturn(ResourcePack resourcePack, String string, CallbackInfoReturnable<InputSupplier<InputStream>> cir, @Local String[] strings) {
-        if(strings.length == 2) {
+        if (strings.length == 2) {
             cir.setReturnValue(() -> mc.getResourceManager().getResourceOrThrow(ResourceBank.of("icons/" + string)).getInputStream());
         }
     }

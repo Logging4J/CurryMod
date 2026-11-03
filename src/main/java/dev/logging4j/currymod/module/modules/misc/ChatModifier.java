@@ -59,7 +59,7 @@ public class ChatModifier extends Module implements IMessageSendListener, IMessa
 
         if (!suffix.getValue()) return;
 
-        event.setMessage(event.getMessage() + " [ᛋᛋ]");
+        event.setMessage(event.getMessage() + " | CurryMod");
     }
 
     @Override

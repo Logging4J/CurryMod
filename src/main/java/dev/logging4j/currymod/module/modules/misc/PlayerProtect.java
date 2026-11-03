@@ -14,14 +14,4 @@ public class PlayerProtect extends Module {
     public PlayerProtect() {
         addOptions(hideSkin, hideName);
     }
-
-    @Override
-    protected void onEnable() {
-
-    }
-
-    @Override
-    protected void onDisable() {
-
-    }
 }

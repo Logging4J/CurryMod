@@ -1,9 +1,7 @@
 package dev.logging4j.currymod.mixin;
 
 import de.florianmichael.dietrichevents2.DietrichEvents2;
-import dev.logging4j.currymod.CurryMod;
 import dev.logging4j.currymod.listener.IMessageReceiveListener;
-import dev.logging4j.currymod.module.modules.misc.ChatModifier;
 import net.minecraft.client.gui.hud.ChatHud;
 import net.minecraft.client.gui.hud.MessageIndicator;
 import net.minecraft.network.message.MessageSignatureData;
@@ -32,16 +30,13 @@ public abstract class ChatHudMixin {
         IMessageReceiveListener.MessageReceiveEvent event = new IMessageReceiveListener.MessageReceiveEvent(message);
         DietrichEvents2.global().call(IMessageReceiveListener.MessageReceiveEvent.ID, event);
 
-        if (event.isCancelled()){
+        if (event.isCancelled()) {
             ci.cancel();
-        } else {
-            if (event.isModified()) {
-                ci.cancel();
-
-                skipOnAddMessage = true;
-                addMessage(event.getMessage(), signatureData, indicator);
-                skipOnAddMessage = false;
-            }
+        } else if (event.isModified()) {
+            ci.cancel();
+            skipOnAddMessage = true;
+            addMessage(event.getMessage(), signatureData, indicator);
+            skipOnAddMessage = false;
         }
     }
 }

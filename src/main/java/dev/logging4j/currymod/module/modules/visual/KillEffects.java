@@ -1,67 +1,57 @@
 package dev.logging4j.currymod.module.modules.visual;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import de.florianmichael.dietrichevents2.DietrichEvents2;
 import dev.logging4j.currymod.CurryMod;
 import dev.logging4j.currymod.listener.IPacketReceiveListener;
 import dev.logging4j.currymod.listener.IRender2DListener;
 import dev.logging4j.currymod.module.Module;
 import dev.logging4j.currymod.module.option.options.OptionMode;
-import dev.logging4j.currymod.util.RenderUtils;
 import dev.logging4j.currymod.util.ResourceBank;
 import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.entity.EntityStatuses;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
-import net.minecraft.resource.Resource;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 @Module.Info(name = "KillEffects", description = "Kill effects", category = Module.Category.VISUAL)
 public class KillEffects extends Module implements IPacketReceiveListener, IRender2DListener {
 
+    private static final int PHONK_SOUND_COUNT = 10;
+    private static final int SKULL_TEXTURE_SIZE = 512;
+    private static final long SKULL_DURATION_MS = 3000L;
+
     private final OptionMode mode = new OptionMode("Mode", "PhonkEdit", "Lightning", "PhonkEdit");
-    public static final SoundEvent[] PHONK_SOUNDS = new SoundEvent[10];
-    private static final List<Identifier> SKULLS = new ArrayList<>();
 
-    private static Identifier currentSkull = null;
-    private static long skullEndTime = 0L;
-    private static boolean shaking = false;
-    private static long shakeStartNanos = -1L;
+    private final List<SoundEvent> phonkSounds = new ArrayList<>();
+    private final List<Identifier> skulls = new ArrayList<>();
 
+    private Identifier currentSkull;
+    private long skullEndTime;
 
     public KillEffects() {
         addOptions(mode);
 
-        for (int i = 1; i <= 10; i++) {
+        for (int i = 1; i <= PHONK_SOUND_COUNT; i++) {
             Identifier id = ResourceBank.of("phonk/" + i);
-            SoundEvent event = SoundEvent.of(id);
-
-            PHONK_SOUNDS[i - 1] = event;
-            Registry.register(Registries.SOUND_EVENT, id, event);
+            phonkSounds.add(Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id)));
         }
 
         mc.execute(() -> {
-            Map<Identifier, Resource> imgs = mc.getResourceManager().findResources(
+            skulls.clear();
+            mc.getResourceManager().findResources(
                     "textures/skulls",
-                    id -> id.getNamespace().equals(CurryMod.MOD_ID)
-                            && id.getPath().endsWith(".png")
-            );
-
-            List<Identifier> ids = new ArrayList<>(imgs.keySet());
-            ids.sort(Comparator.comparing(Identifier::toString));
-
-            SKULLS.clear();
-            SKULLS.addAll(ids);
+                    id -> id.getNamespace().equals(CurryMod.MOD_ID) && id.getPath().endsWith(".png")
+            ).keySet().stream().sorted(Comparator.comparing(Identifier::toString)).forEach(skulls::add);
         });
     }
 
@@ -75,29 +65,27 @@ public class KillEffects extends Module implements IPacketReceiveListener, IRend
     protected void onDisable() {
         DietrichEvents2.global().unsubscribe(PacketReceiveEvent.ID, this);
         DietrichEvents2.global().unsubscribe(Render2DEvent.ID, this);
+        currentSkull = null;
     }
 
     @Override
     public void onPacketReceive(PacketReceiveEvent event) {
-        if (event.getPacket() instanceof EntityStatusS2CPacket packet && packet.getStatus() == 3) {
-            if (!(packet.getEntity(mc.world) instanceof PlayerEntity player)) return;
+        if (nullCheck()) return;
+        if (!(event.getPacket() instanceof EntityStatusS2CPacket packet) || packet.getStatus() != EntityStatuses.PLAY_DEATH_SOUND_OR_ADD_PROJECTILE_HIT_PARTICLES) return;
+        if (!(packet.getEntity(mc.world) instanceof PlayerEntity player)) return;
 
-            switch (mode.getValue()) {
-                case "Lighting" ->{
-                    LightningEntity lightningEntity = new LightningEntity(EntityType.LIGHTNING_BOLT, mc.world);
-                    lightningEntity.updatePositionAndAngles(player.getX(), player.getY(), player.getZ(), player.getYaw(), player.getPitch());
-                    mc.world.addEntity(lightningEntity);
-                }
+        switch (mode.getValue()) {
+            case "Lightning" -> {
+                LightningEntity lightning = new LightningEntity(EntityType.LIGHTNING_BOLT, mc.world);
+                lightning.updatePositionAndAngles(player.getX(), player.getY(), player.getZ(), player.getYaw(), player.getPitch());
+                mc.world.addEntity(lightning);
+            }
+            case "PhonkEdit" -> {
+                mc.player.playSound(phonkSounds.get(mc.world.random.nextInt(phonkSounds.size())), 1.0f, 1.0f);
 
-                case "PhonkEdit" -> {
-                    int index = mc.world.random.nextInt(PHONK_SOUNDS.length);
-                    SoundEvent sound = PHONK_SOUNDS[index];
-
-                    if (sound == null) return;
-
-                    currentSkull = SKULLS.get(mc.world.random.nextInt(SKULLS.size()));
-                    skullEndTime = System.currentTimeMillis() + 3000;
-                    mc.player.playSound(sound, 1.0f, 1.0f);
+                if (!skulls.isEmpty()) {
+                    currentSkull = skulls.get(mc.world.random.nextInt(skulls.size()));
+                    skullEndTime = System.currentTimeMillis() + SKULL_DURATION_MS;
                 }
             }
         }
@@ -105,49 +93,28 @@ public class KillEffects extends Module implements IPacketReceiveListener, IRend
 
     @Override
     public void onRender2D(Render2DEvent event) {
-        if(!mode.getValue().equals("PhonkEdit")) return;
         if (currentSkull == null) return;
 
-        long now = System.currentTimeMillis();
-        long remaining = skullEndTime - now;
-
-        if (remaining <= 0) {
+        if (System.currentTimeMillis() >= skullEndTime) {
             currentSkull = null;
             return;
         }
 
-        int fullW = event.getContext().getScaledWindowWidth();
-        int fullH = event.getContext().getScaledWindowHeight();
+        DrawContext context = event.getContext();
+        int screenW = context.getScaledWindowWidth();
+        int screenH = context.getScaledWindowHeight();
 
-        int texW = 512, texH = 512;
-        double scale  = Math.min((double) fullW / texW, (double) fullH / texH) * 0.3;
-        int centerX   = fullW >> 1;
-        int centerY   = fullH >> 1;
-        double yShift = fullH * 0.25;
+        float scale = (float) (Math.min((double) screenW / SKULL_TEXTURE_SIZE, (double) screenH / SKULL_TEXTURE_SIZE) * 0.3);
+        float size = SKULL_TEXTURE_SIZE * scale;
 
-        double shakeX = 0.0, shakeY = 0.0;
-        if (shaking) {
-            double elapsed = (System.nanoTime() - shakeStartNanos) / 1_000_000_000.0;
-            if (elapsed < 1.0) {
-                double decay = (1.0 - elapsed); decay *= decay;
-                double phase = elapsed * 15.0 * 2 * Math.PI;
-                shakeX = Math.sin(phase) * 60.0 * decay;
-                shakeY = Math.sin(phase + Math.PI / 2.0) * 6.0 * decay;
-            } else {
-                shaking = false;
-            }
-        }
+        float offsetX = screenW / 2f - size / 2f;
+        float offsetY = screenH / 2f - size / 2f + screenH * 0.25f;
 
-        double offsetX = centerX - (texW * scale) / 2.0 + shakeX;
-        double offsetY = centerY - (texH * scale) / 2.0 + yShift + shakeY;
-
-        event.getContext().getMatrices().pushMatrix();
-        event.getContext().getMatrices().translate((float) offsetX, (float) offsetY);
-        event.getContext().getMatrices().scale((float) scale, (float) scale);
-
-        event.getContext().drawTexture(RenderPipelines.GUI, currentSkull, 0, 0, 0, 0, texW, texH, texW, texH);
-
-        event.getContext().getMatrices().popMatrix();
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(offsetX, offsetY);
+        context.getMatrices().scale(scale, scale);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, currentSkull, 0, 0, 0, 0, SKULL_TEXTURE_SIZE, SKULL_TEXTURE_SIZE, SKULL_TEXTURE_SIZE, SKULL_TEXTURE_SIZE);
+        context.getMatrices().popMatrix();
     }
 
     @Override

@@ -14,14 +14,4 @@ public class SkyColor extends Module {
     public SkyColor() {
         addOptions(skyColor);
     }
-
-    @Override
-    protected void onEnable() {
-
-    }
-
-    @Override
-    protected void onDisable() {
-
-    }
 }

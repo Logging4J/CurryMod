@@ -5,21 +5,19 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
 @UtilityClass
-public class ChatUtils implements MinecraftInterface{
+public class ChatUtils implements MinecraftInterface {
 
-    public void sendErrorMessage(String message) {
-        sendClientMessage(Formatting.RED + "[Error] " + Formatting.GRAY + message);
-    }
+    private static final String PREFIX = Formatting.WHITE + "[" + Formatting.GREEN + "CurryMod" + Formatting.WHITE + "] ";
 
-    public int sendErrorMessage(String message, int status) {
-        sendClientMessage(Formatting.RED + "[Error] " + Formatting.GRAY + message);
-        return status;
-    }
+    private static final Formatting[] RAINBOW = {
+            Formatting.RED, Formatting.GOLD, Formatting.YELLOW, Formatting.GREEN,
+            Formatting.DARK_AQUA, Formatting.BLUE, Formatting.DARK_PURPLE
+    };
 
     public void sendClientMessage(String message) {
         if (mc.world == null || mc.player == null) return;
 
-        mc.inGameHud.getChatHud().addMessage(Text.literal(getClientMessagePrefix() + Formatting.GRAY + message));
+        mc.inGameHud.getChatHud().addMessage(Text.literal(PREFIX + Formatting.GRAY + message));
     }
 
     public int sendClientMessage(String message, int status) {
@@ -27,29 +25,20 @@ public class ChatUtils implements MinecraftInterface{
         return status;
     }
 
-    private String getClientMessagePrefix() {
-        return Formatting.WHITE + "[" + Formatting.GREEN + "CurryMod" + Formatting.WHITE + "] ";
+    public void sendErrorMessage(String message) {
+        sendClientMessage(Formatting.RED + "[Error] " + Formatting.GRAY + message);
     }
 
-    public String convertTextRainbow(String original) {
-        Formatting[] rainbow = {
-                Formatting.RED, Formatting.GOLD,
-                Formatting.YELLOW, Formatting.GREEN,
-                Formatting.DARK_AQUA, Formatting.BLUE,
-                Formatting.DARK_PURPLE
-        };
+    public int sendErrorMessage(String message, int status) {
+        sendErrorMessage(message);
+        return status;
+    }
 
+    public String convertTextRainbow(String text) {
         StringBuilder result = new StringBuilder();
-
-        int index = 0;
-        for (char c : original.toCharArray()) {
-            if (index >= rainbow.length) {
-                index = 0;
-            }
-            result.append(rainbow[index]).append(c);
-            index++;
+        for (int i = 0; i < text.length(); i++) {
+            result.append(RAINBOW[i % RAINBOW.length]).append(text.charAt(i));
         }
-
         return result.append(Formatting.GRAY).toString();
     }
 }

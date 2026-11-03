@@ -1,56 +1,46 @@
 package dev.logging4j.currymod.screen.clickgui;
 
-import dev.logging4j.currymod.module.modules.client.ClickGUI;
 import dev.logging4j.currymod.module.option.options.OptionNumber;
-import dev.logging4j.currymod.util.MathUtils;
 import dev.logging4j.currymod.util.RenderUtils;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.util.math.MathHelper;
 
-import java.awt.*;
-import java.math.RoundingMode;
-
-public class SliderComponent extends OptionComponent {
+public class SliderComponent extends OptionComponent<OptionNumber<?>> {
 
     private boolean sliding;
-    public SliderComponent(ModuleComponent parent, OptionNumber<?> option, int yOffset) {
-        super(parent, option, yOffset);
-        this.sliding = false;
+
+    public SliderComponent(ModuleComponent parent, OptionNumber<?> option) {
+        super(parent, option);
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
-        this.x = this.parent.getX();
-        this.y = this.parent.getY() + yOffset;
-        this.width = this.parent.getWidth();
-        this.height = this.parent.getHeight();
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        updateBounds();
 
-        double min = ((OptionNumber<?>) option).getMin().doubleValue();
-        double max = ((OptionNumber<?>) option).getMax().doubleValue();
-        double val = ((OptionNumber<?>) option).getValue().doubleValue();
-        int filled = (int) ((val - min) / (max - min) * (width - 6));
-
-        RenderUtils.drawRect(context, x + 3, y, width - 6, height, ClickGUIScreen.BG_PANEL);
-
-        RenderUtils.drawRect(context, x + 3, y + height - 2, filled, 2, parent.getParent().getCategory().getColor().getRGB());
-
-        context.drawText(mc.textRenderer, option.getName() + ": ", x + 5, y + (height / 2) - (mc.textRenderer.fontHeight / 2), Color.WHITE.getRGB(), true);
-        context.drawText(mc.textRenderer, String.valueOf(option.getValue()), x + width - mc.textRenderer.getWidth(String.valueOf(option.getValue())) - 5, y + (height / 2) - (mc.textRenderer.fontHeight / 2), Color.WHITE.getRGB(), true);
+        double min = option.getMin().doubleValue();
+        double max = option.getMax().doubleValue();
 
         if (sliding) {
-            double mouseRelative = Math.min(width, Math.max(0, mouseX - x));
-            double percent = mouseRelative / width;
-            double newVal = min + percent * (max - min);
-
-            Number increment = ((OptionNumber<?>) option).getIncrement();
-            double rounded = MathUtils.roundToPlace(newVal, increment.doubleValue() < 1 ? 2 : 0, RoundingMode.HALF_DOWN);
-
-            setSliderValue(rounded);
+            double percent = MathHelper.clamp((mouseX - (x + 3)) / (double) (width - 6), 0.0, 1.0);
+            option.setFromDouble(snap(min + percent * (max - min), min, max));
         }
+
+        int filled = (int) ((option.getValue().doubleValue() - min) / (max - min) * (width - 6));
+
+        RenderUtils.drawRect(context, x + 3, y, width - 6, height, ClickGUIScreen.BG_PANEL);
+        RenderUtils.drawRect(context, x + 3, y + height - 2, filled, 2, categoryColor());
+        drawNameAndValue(context, String.valueOf(option.getValue()));
+    }
+
+    private double snap(double value, double min, double max) {
+        double increment = option.getIncrement().doubleValue();
+        double snapped = min + Math.round((value - min) / increment) * increment;
+        return MathHelper.clamp(Math.round(snapped * 1e6) / 1e6, min, max);
     }
 
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
-        if (isHovered(mouseX, mouseY, x, y, width, height) && button == 0) {
+        if (button == 0 && isHovered(mouseX, mouseY)) {
             sliding = true;
         }
     }
@@ -58,20 +48,5 @@ public class SliderComponent extends OptionComponent {
     @Override
     public void mouseReleased(double mouseX, double mouseY, int button) {
         sliding = false;
-    }
-
-    @Override
-    public void keyPressed(int keyCode, int scanCode, int modifiers) {
-    }
-
-    @SuppressWarnings("unchecked")
-    private void setSliderValue(double newValue) {
-        if (option.getValue() instanceof Integer) {
-            ((OptionNumber<Integer>) option).setValue((int) newValue);
-        } else if (option.getValue() instanceof Float) {
-            ((OptionNumber<Float>) option).setValue((float) newValue);
-        } else if (option.getValue() instanceof Double) {
-            ((OptionNumber<Double>) option).setValue(newValue);
-        }
     }
 }

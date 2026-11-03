@@ -9,7 +9,6 @@ import dev.logging4j.currymod.module.modules.movement.Velocity;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
 import net.minecraft.network.packet.s2c.play.GameJoinS2CPacket;
-import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -41,7 +40,7 @@ public abstract class ClientPlayNetworkHandlerMixin {
 
         if (event.isCancelled()) {
             ci.cancel();
-        } else if(!event.getMessage().equals(content)) {
+        } else if (!event.getMessage().equals(content)) {
             ignoreChatMessage = true;
             sendChatMessage(event.getMessage());
             ignoreChatMessage = false;
@@ -61,25 +60,17 @@ public abstract class ClientPlayNetworkHandlerMixin {
             method = "onExplosion",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/network/PacketApplyBatcher;)V"
+                    target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/network/PacketApplyBatcher;)V",
+                    shift = At.Shift.AFTER
             )
     )
     private void onExplosionVelocity(ExplosionS2CPacket packet, CallbackInfo ci) {
         Velocity velocity = CurryMod.getModuleManager().getModule(Velocity.class);
 
         if (velocity.isEnabled() && velocity.getExplosions().getValue()) {
-            ExplosionS2CPacketAccessor explosionPacket = (ExplosionS2CPacketAccessor) (Object) packet;
-
-            Vec3d knockback = packet.playerKnockback().orElse(Vec3d.ZERO);
-
-            Vec3d scaled = new Vec3d(
-                    knockback.x * velocity.getHorizontal().getValue(),
-                    knockback.y * velocity.getVertical().getValue(),
-                    knockback.z * velocity.getHorizontal().getValue()
+            packet.playerKnockback().ifPresent(knockback ->
+                    ((ExplosionS2CPacketAccessor) (Object) packet).setPlayerKnockback(Optional.of(velocity.scale(knockback)))
             );
-
-
-            explosionPacket.setPlayerKnockback(Optional.of(scaled));
         }
     }
 }

@@ -12,154 +12,90 @@ import net.minecraft.client.util.InputUtil;
 
 import java.awt.*;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
 
 public class ModuleConfig extends Config {
 
-    public ModuleConfig() {
-        super(
-                new File(CurryMod.FOLDER, "module"),
-                new File(CurryMod.FOLDER, "module/save"),
-                new File(CurryMod.FOLDER, "module/load")
-        );
-    }
+    private final File dir = new File(CurryMod.FOLDER, "module/save");
 
     @Override
     public void write() {
-        for (File dir : configFiles) {
-            dir.mkdirs();
-        }
-
         for (Module module : CurryMod.getModuleManager().getModules()) {
-            writeModuleConfig(module);
+            JsonObject json = new JsonObject();
+            json.addProperty("enabled", module.isEnabled());
+            json.addProperty("shown", module.isShown());
+
+            JsonObject options = new JsonObject();
+            for (Option<?> option : module.getOptions()) {
+                options.add(option.getName(), serialize(option));
+            }
+            json.add("options", options);
+
+            writeJson(file(module), json);
         }
     }
 
     @Override
     public void read() {
-        if (!configFiles.getFirst().exists()) {
-            write();
-            return;
-        }
-
         for (Module module : CurryMod.getModuleManager().getModules()) {
-            File file = new File(configFiles.get(1), module.getName() + ".json");
+            JsonObject json = readJson(file(module));
+            if (json == null) continue;
 
-            if (!file.exists()) {
-                writeModuleConfig(module);
-                continue;
-            }
-
-            try (FileReader reader = new FileReader(file)) {
-                JsonObject json = GSON.fromJson(reader, JsonObject.class);
-                if (json == null) continue;
-
-                module.setEnabled(json.get("enabled").getAsBoolean());
-                module.setShown(json.get("shown").getAsBoolean());
-
+            try {
                 JsonObject options = json.getAsJsonObject("options");
-                if (options == null) continue;
+                if (options != null) {
+                    for (Option<?> option : module.getOptions()) {
+                        JsonElement element = options.get(option.getName());
+                        if (element != null) deserialize(option, element);
+                    }
+                }
 
-                readOptions(options, module);
-
-            } catch (Exception e) {
-                CurryMod.LOGGER.error("Module config [{}] failed to read", module.getName(), e);
+                if (json.has("shown")) module.setShown(json.get("shown").getAsBoolean());
+                if (json.has("enabled")) module.setEnabled(json.get("enabled").getAsBoolean());
+            } catch (RuntimeException e) {
+                CurryMod.LOGGER.error("Module config [{}] is malformed", module.getName(), e);
             }
         }
     }
 
-    private void writeModuleConfig(Module module) {
-        File file = new File(configFiles.get(1), module.getName() + ".json");
+    private File file(Module module) {
+        return new File(dir, module.getName() + ".json");
+    }
 
-        JsonObject json = new JsonObject();
-        json.addProperty("enabled", module.isEnabled());
-        json.addProperty("shown", module.isShown());
+    private static JsonElement serialize(Option<?> option) {
+        return switch (option) {
+            case OptionKeybind keybind -> GSON.toJsonTree(keybind.getValue().getTranslationKey());
+            case OptionColor color -> {
+                Color c = color.getOwnValue();
+                JsonArray rgba = new JsonArray();
+                rgba.add(c.getRed());
+                rgba.add(c.getGreen());
+                rgba.add(c.getBlue());
+                rgba.add(c.getAlpha());
 
-        JsonObject options = new JsonObject();
-
-        for (Option<?> option : module.getOptions()) {
-            if (option instanceof OptionKeybind keybind) {
-                options.addProperty(
-                        option.getName(),
-                        keybind.getValue().getTranslationKey()
-                );
-            } else if (option instanceof OptionColor color) {
-                JsonArray colorValues = new JsonArray();
-                colorValues.add(color.getValue().getRed());
-                colorValues.add(color.getValue().getGreen());
-                colorValues.add(color.getValue().getBlue());
-                colorValues.add(color.getValue().getAlpha());
-                options.add(option.getName(), colorValues);
-            } else {
-                options.add(option.getName(), GSON.toJsonTree(option.getValue()));
+                JsonObject json = new JsonObject();
+                json.add("rgba", rgba);
+                json.addProperty("sync", color.isSynced());
+                yield json;
             }
-        }
-
-        json.add("options", options);
-
-        try (FileWriter writer = new FileWriter(file)) {
-            GSON.toJson(json, writer);
-        } catch (IOException e) {
-            CurryMod.LOGGER.error("Module config [{}] failed to write", module.getName(), e);
-        }
+            default -> GSON.toJsonTree(option.getValue());
+        };
     }
 
-    private void readOptions(JsonObject options, Module module) {
-        for (Option<?> option : module.getOptions()) {
-            JsonElement element = options.get(option.getName());
-            if (element == null) continue;
+    private static void deserialize(Option<?> option, JsonElement element) {
+        switch (option) {
+            case OptionBoolean bool -> bool.setValue(element.getAsBoolean());
+            case OptionKeybind keybind -> keybind.setValue(InputUtil.fromTranslationKey(element.getAsString()));
+            case OptionMode mode -> mode.setValue(element.getAsString());
+            case OptionNumber<?> number -> number.setFromDouble(element.getAsDouble());
+            case OptionColor color -> {
+                JsonArray rgba = element.isJsonArray() ? element.getAsJsonArray() : element.getAsJsonObject().getAsJsonArray("rgba");
+                color.setValue(new Color(rgba.get(0).getAsInt(), rgba.get(1).getAsInt(), rgba.get(2).getAsInt(), rgba.get(3).getAsInt()));
 
-            switch (option) {
-                case OptionBoolean optionBoolean -> readBooleanOption(optionBoolean, element);
-                case OptionKeybind optionKeybind -> readKeyBindOption(optionKeybind, element);
-                case OptionMode optionMode -> readModeOption(optionMode, element);
-                case OptionNumber<?> optionNumber -> readNumberOption(optionNumber, element);
-                case OptionColor optionColor -> readColorOption(optionColor, element);
-                default -> throw new IllegalStateException("Unexpected value: " + option);
+                if (element.isJsonObject() && element.getAsJsonObject().has("sync")) {
+                    color.setSynced(element.getAsJsonObject().get("sync").getAsBoolean());
+                }
             }
+            default -> CurryMod.LOGGER.warn("No config reader for option type {}", option.getClass().getSimpleName());
         }
-    }
-
-    private void readBooleanOption(OptionBoolean optionBoolean, JsonElement element) {
-        optionBoolean.setValue(element.getAsBoolean());
-    }
-
-    private void readKeyBindOption(OptionKeybind optionKeybind, JsonElement element) {
-        optionKeybind.setValue(InputUtil.fromTranslationKey(element.getAsString()));
-    }
-
-    private void readModeOption(OptionMode optionMode, JsonElement element) {
-        optionMode.setValue(element.getAsString());
-    }
-
-    private void readColorOption(OptionColor optionColor, JsonElement element) {
-        JsonArray rgbaValues = element.getAsJsonArray();
-        Color color = new Color(rgbaValues.get(0).getAsInt(), rgbaValues.get(1).getAsInt(), rgbaValues.get(2).getAsInt(), rgbaValues.get(3).getAsInt());
-        optionColor.setValue(color);
-    }
-
-    private void readNumberOption(OptionNumber<?> optionNumber, JsonElement element) {
-        Number defaultValue = optionNumber.getDefaultValue();
-
-        Object value = null;
-
-        if (defaultValue instanceof Integer) {
-            value = element.getAsInt();
-        } else if (defaultValue instanceof Float) {
-            value = element.getAsFloat();
-        } else if (defaultValue instanceof Double) {
-            value = element.getAsDouble();
-        }
-
-        if (value != null) {
-            setOptionNumber(optionNumber, value);
-        }
-    }
-
-    @SuppressWarnings({ "unchecked", "rawtypes" })
-    private void setOptionNumber(OptionNumber option, Object value) {
-        option.setValue(value);
     }
 }

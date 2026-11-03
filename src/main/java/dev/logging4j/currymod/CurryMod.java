@@ -7,7 +7,6 @@ import dev.logging4j.currymod.hud.HudManager;
 import dev.logging4j.currymod.listener.IGameJoinListener;
 import dev.logging4j.currymod.module.ModuleManager;
 import dev.logging4j.currymod.util.ChatUtils;
-import dev.logging4j.currymod.util.FrameCounter;
 import dev.logging4j.currymod.util.discord.RPCManager;
 import lombok.Getter;
 import net.fabricmc.api.ClientModInitializer;
@@ -24,55 +23,40 @@ public class CurryMod implements ClientModInitializer, IGameJoinListener {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     public static final File FOLDER = FabricLoader.getInstance().getGameDir().resolve(MOD_ID).toFile();
 
-    @Getter
-    private static ModuleManager moduleManager;
-
-    @Getter
-    private static CommandManager commandManager;
-
-    @Getter
-    private static HudManager hudManager;
-
-    private static ConfigManager configManager;
-    @Getter private static FrameCounter frameCounter;
+    public static final String SHORT_SHA = GitInfo.GIT_SHA.substring(0, 7);
+    public static final String VERSION_STRING = GitInfo.MAVEN_NAME + " v" + GitInfo.VERSION + "+" + SHORT_SHA;
 
     @Getter private static RPCManager rpcManager;
+    @Getter private static CommandManager commandManager;
+    @Getter private static ModuleManager moduleManager;
+    @Getter private static HudManager hudManager;
+    private static ConfigManager configManager;
 
-    private boolean firstLaunch = false;
+    private boolean firstLaunch;
 
     @Override
     public void onInitializeClient() {
-        DietrichEvents2.global().subscribe(GameJoinEvent.ID, this);
-
-        if (!FOLDER.exists()) {
-            firstLaunch = true;
-            FOLDER.getParentFile().mkdirs();
-            FOLDER.mkdir();
-        }
+        firstLaunch = !FOLDER.exists();
+        FOLDER.mkdirs();
 
         rpcManager = new RPCManager();
         commandManager = new CommandManager();
         moduleManager = new ModuleManager();
         hudManager = new HudManager();
         configManager = new ConfigManager();
-        frameCounter = new FrameCounter();
-
         configManager.readAll();
 
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            DietrichEvents2.global().unsubscribe(GameJoinEvent.ID, this);
-            configManager.saveAll();
-        }));
+        DietrichEvents2.global().subscribe(GameJoinEvent.ID, this);
+        Runtime.getRuntime().addShutdownHook(new Thread(configManager::saveAll, "CurryMod-ConfigSave"));
     }
 
     @Override
     public void onGameJoin(GameJoinEvent event) {
         if (!firstLaunch) return;
-
-        String welcomeMsg = "Welcome to CurryMod " + ChatUtils.convertTextRainbow("Chudington") + ",  Default binds are  " + Formatting.WHITE + "[" + Formatting.GREEN + "ClickGUI"+ Formatting.GRAY + ": RShift, " + Formatting.GREEN + "Prefix" + Formatting.GRAY +": -" + Formatting.WHITE + "]";
-
-        ChatUtils.sendClientMessage(welcomeMsg);
-
         firstLaunch = false;
+
+        ChatUtils.sendClientMessage("Welcome to CurryMod " + ChatUtils.convertTextRainbow("Chudington") + ", default binds are "
+                + Formatting.WHITE + "[" + Formatting.GREEN + "ClickGUI" + Formatting.GRAY + ": RShift, "
+                + Formatting.GREEN + "Prefix" + Formatting.GRAY + ": -" + Formatting.WHITE + "]");
     }
 }

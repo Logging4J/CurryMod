@@ -24,5 +24,4 @@ public class SplashOverlayMixin {
     private static void clinitReturn(CallbackInfo ci) {
         BRAND_ARGB = Color.BLACK::getRGB;
     }
-
 }

@@ -3,7 +3,6 @@ package dev.logging4j.currymod.module.option.options;
 import dev.logging4j.currymod.module.option.Option;
 import lombok.Getter;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -13,13 +12,17 @@ public class OptionMode extends Option<String> {
     private final List<String> modes;
 
     public OptionMode(String name, String defaultValue, String... modes) {
-        super(name, defaultValue);
-        this.modes = Arrays.asList(modes);
+        this(name, defaultValue, null, modes);
     }
 
     public OptionMode(String name, String defaultValue, Consumer<String> update, String... modes) {
         super(name, defaultValue, update);
-        this.modes = Arrays.asList(modes);
+        this.modes = List.of(modes);
+    }
+
+    public void cycle(int step) {
+        int index = Math.floorMod(modes.indexOf(getValue()) + step, modes.size());
+        setValue(modes.get(index));
     }
 
     @Override

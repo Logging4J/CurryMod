@@ -7,13 +7,11 @@ import java.util.function.Consumer;
 
 @Getter
 public class OptionNumber<T extends Number> extends Option<T> {
+
     private final T min, max, increment;
 
     public OptionNumber(String name, T defaultValue, T min, T max, T increment) {
-        super(name, defaultValue);
-        this.min = min;
-        this.max = max;
-        this.increment = increment;
+        this(name, defaultValue, min, max, increment, null);
     }
 
     public OptionNumber(String name, T defaultValue, T min, T max, T increment, Consumer<T> update) {
@@ -28,49 +26,16 @@ public class OptionNumber<T extends Number> extends Option<T> {
         if (value == null) return false;
 
         double val = value.doubleValue();
-        double minVal = min.doubleValue();
-        double maxVal = max.doubleValue();
-
-        return val >= minVal && val <= maxVal;
+        return val >= min.doubleValue() && val <= max.doubleValue();
     }
 
     @SuppressWarnings("unchecked")
-    public void increment() {
-        if (getValue() instanceof Integer) {
-            int newValue = getValue().intValue() + increment.intValue();
-            if (newValue <= max.intValue()) {
-                setValue((T) Integer.valueOf(newValue));
-            }
-        } else if (getValue() instanceof Float) {
-            float newValue = getValue().floatValue() + increment.floatValue();
-            if (newValue <= max.floatValue()) {
-                setValue((T) Float.valueOf(newValue));
-            }
-        } else if (getValue() instanceof Double) {
-            double newValue = getValue().doubleValue() + increment.doubleValue();
-            if (newValue <= max.doubleValue()) {
-                setValue((T) Double.valueOf(newValue));
-            }
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    public void decrement() {
-        if (getValue() instanceof Integer) {
-            int newValue = getValue().intValue() - increment.intValue();
-            if (newValue >= min.intValue()) {
-                setValue((T) Integer.valueOf(newValue));
-            }
-        } else if (getValue() instanceof Float) {
-            float newValue = getValue().floatValue() - increment.floatValue();
-            if (newValue >= min.floatValue()) {
-                setValue((T) Float.valueOf(newValue));
-            }
-        } else if (getValue() instanceof Double) {
-            double newValue = getValue().doubleValue() - increment.doubleValue();
-            if (newValue >= min.doubleValue()) {
-                setValue((T) Double.valueOf(newValue));
-            }
-        }
+    public void setFromDouble(double value) {
+        Number converted = switch (getDefaultValue()) {
+            case Integer ignored -> (int) Math.round(value);
+            case Float ignored -> (float) value;
+            default -> value;
+        };
+        setValue((T) converted);
     }
 }

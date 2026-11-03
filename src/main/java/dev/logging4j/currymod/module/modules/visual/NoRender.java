@@ -23,14 +23,4 @@ public class NoRender extends Module {
     public NoRender() {
         addOptions(hurtCam, fire, pumpkin, powderSnow, liquid, wall, spyGlass, portal, guiBackground, armor, advancements);
     }
-
-    @Override
-    protected void onEnable() {
-
-    }
-
-    @Override
-    protected void onDisable() {
-
-    }
 }

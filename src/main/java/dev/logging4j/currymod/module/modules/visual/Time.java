@@ -7,11 +7,10 @@ import dev.logging4j.currymod.module.option.options.OptionNumber;
 import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
 
 @Module.Info(name = "Time", description = "Change Time", category = Module.Category.VISUAL)
-public class Time extends Module implements IPacketReceiveListener{
+public class Time extends Module implements IPacketReceiveListener {
 
-    private final OptionNumber<Integer> time = new OptionNumber<>("Time", 12, 0 ,24, 1, t -> {
-        mc.world.setTime(t * 1000, t * 1000, false);
-    });
+    private final OptionNumber<Integer> time = new OptionNumber<>("Time", 12, 0, 24, 1,
+            hours -> mc.world.setTime(hours * 1000L, hours * 1000L, false));
 
     public Time() {
         addOptions(time);
@@ -20,6 +19,7 @@ public class Time extends Module implements IPacketReceiveListener{
     @Override
     protected void onEnable() {
         DietrichEvents2.global().subscribe(PacketReceiveEvent.ID, this);
+        time.update();
     }
 
     @Override

@@ -3,29 +3,19 @@ package dev.logging4j.currymod.util;
 import lombok.experimental.UtilityClass;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.World;
 
 @UtilityClass
 public class WorldUtils implements MinecraftInterface {
 
-    public static int getPing(PlayerEntity player) {
+    public int getPing(PlayerEntity player) {
         if (mc.getNetworkHandler() == null) return 0;
 
-        PlayerListEntry playerListEntry = mc.getNetworkHandler().getPlayerListEntry(player.getUuid());
-        if (playerListEntry == null) return 0;
-        return playerListEntry.getLatency();
+        PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(player.getUuid());
+        return entry == null ? 0 : entry.getLatency();
     }
 
-    public Dimension getDimension() {
-        return switch (mc.world.getRegistryKey().getValue().getPath()) {
-            case "the_nether" -> Dimension.Nether;
-            case "the_end" -> Dimension.End;
-            default -> Dimension.Overworld;
-        };
-    }
-
-    public enum Dimension {
-        Overworld,
-        Nether,
-        End;
+    public boolean isInNether() {
+        return mc.world != null && mc.world.getRegistryKey() == World.NETHER;
     }
 }

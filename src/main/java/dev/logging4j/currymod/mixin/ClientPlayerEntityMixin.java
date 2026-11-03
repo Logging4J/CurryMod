@@ -4,8 +4,12 @@ import de.florianmichael.dietrichevents2.DietrichEvents2;
 import dev.logging4j.currymod.CurryMod;
 import dev.logging4j.currymod.listener.IPostPlayerTickListener;
 import dev.logging4j.currymod.listener.IPrePlayerTickListener;
+import dev.logging4j.currymod.mixin.accessor.InputAccessor;
 import dev.logging4j.currymod.module.modules.movement.Velocity;
+import dev.logging4j.currymod.module.modules.visual.Freecam;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.util.PlayerInput;
+import net.minecraft.util.math.Vec2f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -46,6 +50,22 @@ public class ClientPlayerEntityMixin {
 
         if (velocity.isEnabled() && velocity.getNoPushBlocks().getValue()) {
             ci.cancel();
+        }
+    }
+
+    @Inject(
+            method = "tickMovement",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/input/Input;tick()V",
+                    shift = At.Shift.AFTER
+            )
+    )
+    private void tickMovementINVOKE$tick(CallbackInfo ci) {
+        if (CurryMod.getModuleManager().getModule(Freecam.class).isActive()) {
+            ClientPlayerEntity self = (ClientPlayerEntity) (Object) this;
+            self.input.playerInput = PlayerInput.DEFAULT;
+            ((InputAccessor) self.input).access$movementVector(Vec2f.ZERO);
         }
     }
 }
